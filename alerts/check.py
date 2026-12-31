@@ -1,5 +1,6 @@
 """Open a GitHub issue when liverpoolfc.com lists a new ticket sale date."""
 import datetime as dt, html, json, os, re, sys, time, urllib.request
+from zoneinfo import ZoneInfo
 
 SITE = "https://www.liverpoolfc.com"
 LISTS = ["/tickets", "/tickets/tickets-availability"]
@@ -16,7 +17,7 @@ def text_of(page):
     page = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
 
-def sale_dates(text, today):
+def sale_dates(text, now):
     found = set()
     for m in SALE.finditer(text):
         day, mon, year, hour, minute, half = m.groups()
@@ -27,7 +28,7 @@ def sale_dates(text, today):
             when = dt.datetime(int(year), MONTHS.index(mon.lower()) + 1, int(day), hour, int(minute))
         except ValueError:
             continue
-        if when.date() >= today:
+        if when >= now:
             found.add(when.strftime("%Y-%m-%d %H:%M"))
     return sorted(found)
 
@@ -63,11 +64,11 @@ def main():
         sys.exit("No fixtures found. The club site may have changed or blocked the check. Check tickets yourself.")
     print(f"Found {len(paths)} fixture pages")
     issues = {i["title"]: i for i in all_issues()}
-    today, failed = dt.date.today(), 0
+    now, failed = dt.datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None), 0
     for path in sorted(paths):
         time.sleep(2)
         try:
-            dates = sale_dates(text_of(get(SITE + path)), today)
+            dates = sale_dates(text_of(get(SITE + path)), now)
         except Exception as e:
             print(f"Could not read {path}: {e}")
             failed += 1

@@ -46,6 +46,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <div class="stats"><div class="stat"><b id="upcomingCount">0</b><span>Upcoming plans</span></div><div class="stat"><b id="tasksDone">0/6</b><span>Tasks complete</span></div><div class="stat"><b id="budgetLeft">€—</b><span>Budget remaining</span></div></div>
 </section>
 
+<section class="panel"><div class="row"><h2>Next ticket sales</h2><span class="pill">Checked 4× daily</span></div><label class="check"><input type="checkbox" id="women"> Include women's matches</label><div id="sales" aria-live="polite"><p class="empty">Loading sale dates…</p></div></section>
+
 <section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
 <a class="btn secondary" href="https://ticketing.liverpoolfc.com/" target="_blank" rel="noopener">Ticketing Login</a>
@@ -83,13 +85,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <section class="panel"><h2>Backup & restore</h2><p class="section-hint">Export your plans, budget, checklist and notes so you can restore them later.</p><div class="two-buttons"><button id="exportBackup" type="button">Download backup</button><button class="secondary" id="importButton" type="button">Restore backup</button></div><input id="importFile" type="file" accept="application/json,.json" class="hidden"><p class="note">Your data stays in this browser unless you export it. Clearing browser data may erase it.</p></section>
 
 <section class="panel"><h2>Ticket safety</h2><div class="pills"><span class="pill good">Official links only</span><span class="pill warn">No live inventory</span><span class="pill">No queue bypass</span></div><p class="note">Avoid unofficial sellers, suspicious links and anyone promising guaranteed tickets. Never share passwords or one-time security codes. This independent fan-made tool is not affiliated with Liverpool FC.</p></section>
-<footer>RED TICKET PRO · Independent fan-made helper · Verify all sale information with Liverpool FC.<br>Local planning tools only. No live ticket feed, automated purchasing, account access or guaranteed availability.</footer>
+<footer>RED TICKET PRO · Independent fan-made helper · Verify all sale information with Liverpool FC.<br>Sale dates are checked automatically and may be late or incomplete. No live ticket inventory, automated purchasing, account access or guaranteed availability.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const STORE='red-ticket-pro-v3';
 const defaults={plans:[],budgetLimit:'',budgetSpent:'',tasks:{},notes:''};
 let data=load();
+try{if(!localStorage.getItem(STORE)){const old=JSON.parse(localStorage.getItem('red-ticket-pro-reminders-v1')||'[]');data.plans=old.filter(r=>r&&r.name&&r.date&&!Number.isNaN(Date.parse(r.date))).map((r,i)=>({id:'old-'+i,name:String(r.name),type:'Other',date:new Date(r.date).toISOString(),notes:''}))}}catch{}
 function load(){try{const v=JSON.parse(localStorage.getItem(STORE)||'null');return v&&typeof v==='object'?{...defaults,...v,tasks:v.tasks||{},plans:Array.isArray(v.plans)?v.plans:[]}:structuredClone(defaults)}catch{return {...defaults}}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(data));return true}catch{$('notesStatus').textContent='Storage is full or unavailable. Export a backup to keep your data.';return false}}
 function safeText(s){return String(s??'')}
@@ -124,5 +127,20 @@ function network(){const online=navigator.onLine;$('networkStatus').textContent=
 $('todayLabel').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'}).format(new Date())+' · UK time';
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
+let sales=[];
+function ukDate(text){const guess=new Date(text.replace(' ','T')+':00Z');const uk=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(guess).reduce((o,p)=>(o[p.type]=p.value,o),{});return new Date(guess-(Date.UTC(uk.year,uk.month-1,uk.day,uk.hour,uk.minute)-guess))}
+const fixtureName=t=>t.replace('Ticket sale dates: ','').replace(/( English| Womens| 20\d{6}| 202\d ?\d\d).*$/,'');
+function saleEvent(s){const at=icsDate(s.when);return ['BEGIN:VEVENT','UID:sale-'+s.id+'-'+at+'@red-ticket-pro','DTSTAMP:'+icsDate(new Date()),'DTSTART:'+at,'DTEND:'+icsDate(new Date(s.when.getTime()+1800000)),'SUMMARY:'+icsEscape('Ticket sale: '+s.name),'DESCRIPTION:'+icsEscape(s.url),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket sale tomorrow','TRIGGER:-P1D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket sale in 15 minutes','TRIGGER:-PT15M','END:VALARM','END:VEVENT']}
+function exportSales(items){download('ticket-sales.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RED TICKET PRO//EN',...items.flatMap(saleEvent),'END:VCALENDAR'].join('\r\n')+'\r\n','text/calendar;charset=utf-8')}
+function renderSales(){const box=$('sales'),upcoming=sales.filter(s=>s.when>new Date()&&($('women').checked||!/women/i.test(s.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
+if(!upcoming.length){box.innerHTML='<p class="empty">No upcoming sale dates found. Check the official site too.</p>';return}
+box.append(makeButton('Add all '+upcoming.length+' to calendar','',()=>exportSales(upcoming)));
+upcoming.slice(0,6).forEach(s=>{const item=document.createElement('div');item.className='item';const title=document.createElement('div');title.className='item-title';title.textContent=s.name;const meta=document.createElement('small');meta.textContent=countdown(s.when)+' · '+s.when.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UK';const link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener';link.textContent='Check eligibility';link.style.color='#fff';const small=document.createElement('small');small.append(link);const actions=document.createElement('div');actions.className='item-actions';actions.append(makeButton('Add to calendar','secondary',()=>exportSales([s])),makeButton('Save to planner','secondary',()=>{const id='sale-'+s.id+'-'+s.when.getTime();if(!data.plans.some(p=>p.id===id)){data.plans.push({id,name:s.name+' — ticket sale',type:'Ticket sale',date:s.when.toISOString(),notes:''});persist();render()}}));item.append(title,meta,small,actions);box.append(item)})}
+async function loadSales(){try{const res=await fetch('https://api.github.com/repos/joshuakelly098x-droid/red-ticket-pro/issues?state=all&labels=ticket-alert&per_page=100&sort=updated');if(!res.ok)throw new Error(res.status);
+sales=(await res.json()).filter(i=>i.user&&i.user.login==='github-actions[bot]').flatMap(i=>{const url=((i.body||'').match(/https:\/\/www\.liverpoolfc\.com\/tickets\/\S+/)||['https://www.liverpoolfc.com/tickets'])[0];return [...(i.body||'').matchAll(/^- (\d{4}-\d\d-\d\d \d\d:\d\d)/gm)].map(m=>({id:i.number,title:i.title,name:fixtureName(i.title),url,when:ukDate(m[1])}))});renderSales()}
+catch{$('sales').innerHTML='<p class="empty">Couldn\'t load sale dates. Check the official ticket links below.</p>'}}
+try{$('women').checked=localStorage.getItem('red-ticket-women')==='1'}catch{}
+$('women').addEventListener('change',()=>{try{localStorage.setItem('red-ticket-women',$('women').checked?'1':'0')}catch{}renderSales()});
+loadSales();
 </script>
 </body></html>
