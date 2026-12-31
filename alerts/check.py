@@ -49,20 +49,34 @@ def api(method, path, body=None):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
-def notify(title, message, link):
+def notify(title, message, link, at=None):
     """Push to the phone through ntfy. Does nothing until the NTFY_TOPIC secret is set."""
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     if not topic:
         return False
     body = {"topic": topic, "title": title, "message": message, "click": link, "priority": 4}
+    if at:
+        body["delay"] = str(at)  # ntfy holds the message until this Unix time (3 days at most)
     req = urllib.request.Request("https://ntfy.sh/", data=json.dumps(body).encode(), method="POST")
     try:
         with urllib.request.urlopen(req, timeout=30):
-            print("Phone notification sent")
+            print("Phone notification scheduled" if at else "Phone notification sent")
             return True
     except Exception as e:
         print(f"Phone notification failed: {type(e).__name__}")
         return False
+
+def remind(name, date, link, now):
+    """Schedule a phone alert 15 minutes before a listed time. False means try again next run."""
+    when = dt.datetime.strptime(date[:16], "%Y-%m-%d %H:%M")
+    send = when - dt.timedelta(minutes=15)
+    if send - now > dt.timedelta(hours=71):
+        return False
+    at = None
+    if send - now > dt.timedelta(minutes=1):
+        at = int(send.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
+    what = {"register": "Registration opens", "sale": "Sale opens"}.get(date[17:], "Ticket time")
+    return notify(name, f"{what} at {when:%H:%M} UK on {when:%a %d %b}. Tap and get ready to queue.", link, at)
 
 def all_issues():
     page = 1
@@ -103,7 +117,11 @@ def main():
         marker = re.search(r"<!-- pushed: (.*?) -->", text)
         pushed = set(marker.group(1).split("|")) if marker else set()
         pending = [d for d in dates if d not in pushed]
-        if not pending and listed == set(dates):
+        marker = re.search(r"<!-- reminded: (.*?) -->", text)
+        reminded = set(marker.group(1).split("|")) if marker else set()
+        new = {d for d in dates if d not in reminded and remind(name_of(path), d, SITE + path, now)}
+        reminded |= new
+        if not pending and not new and listed == set(dates):
             continue
         names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
         summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)
@@ -111,7 +129,7 @@ def main():
             pushed |= set(pending)
         owner = os.environ["GITHUB_REPOSITORY_OWNER"]
         lines = "\n".join("- " + d for d in dates)
-        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->"
+        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->\n<!-- reminded: {'|'.join(sorted(reminded & set(dates)))} -->"
         if old:
             api("PATCH", f"/issues/{old['number']}", {"body": body, "state": "open"})
             if set(dates) - listed:
