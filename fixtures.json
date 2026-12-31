@@ -1,6 +1,6 @@
 {
   "source": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
-  "updatedAt": "2026-12-31T23:29:35.925224+00:00",
+  "updatedAt": "2026-12-31T23:42:00.000Z",
   "timezone": "Europe/London",
   "matches": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "name": "Sunderland v Liverpool",
-      "date": "2027-01-06T20:00:00.000Z",
+      "date": "2027-01-05T20:15:00.000Z",
       "competition": "Premier League",
       "venue": "Stadium of Light, Sunderland",
       "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
@@ -204,5 +204,5 @@
       "ticketUrl": "https://www.liverpoolfc.com/tickets"
     }
   ],
-  "notice": "Fixtures are sourced from Liverpool FC. Confirm ticket sales on each official ticket page."
+  "notice": "Fixture feed sourced from Liverpool FC pages. Fixture dates can change; confirm current kick-off and ticket information on the official club page. Times are stored in UTC and displayed in Europe/London."
 }
