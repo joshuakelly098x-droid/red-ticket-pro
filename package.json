@@ -1,0 +1,14 @@
+{
+  "name": "red-ticket-pro",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Liverpool FC ticket companion",
+  "type": "module",
+  "scripts": {
+    "hyperbrowser:example": "node examples/hyperbrowser-browser.mjs"
+  },
+  "dependencies": {
+    "@hyperbrowser/sdk": "^1.0.0",
+    "playwright-core": "^1.0.0"
+  }
+}
