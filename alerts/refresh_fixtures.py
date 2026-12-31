@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Refresh the public fixtures feed from Liverpool FC's official fixtures page."""
+# Hourly GitHub Actions refresh; the app reads the generated fixtures.json.
 import datetime as dt, html, json, re, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
