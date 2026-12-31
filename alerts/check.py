@@ -84,7 +84,7 @@ def main():
             continue
         lines = "\n".join("- " + d for d in sorted(seen | set(dates)))
         owner = os.environ["GITHUB_REPOSITORY_OWNER"]
-        body = f"@{owner} sale dates listed (UK time):\n\n{lines}\n\nCheck details and eligibility: {SITE}{path}"
+        body = f"@{owner} sale dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}"
         if old:
             api("PATCH", f"/issues/{old['number']}", {"body": body, "state": "open"})
             api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} new dates: {', '.join(new)}\n\n{SITE}{path}"})
