@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/hyperbrowser.js": {
+      "maxDuration": 60
+    }
+  }
+}
