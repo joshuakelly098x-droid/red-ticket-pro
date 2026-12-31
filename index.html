@@ -110,6 +110,7 @@ function renderHero(){const upcoming=data.plans.filter(p=>dateOf(p.date)&&dateOf
 function render(){renderPlans();renderBudget();renderReadiness();renderHero()}
 $('planForm').addEventListener('submit',e=>{e.preventDefault();const name=$('planName').value.trim(),date=$('planDate').value;if(!name||!date||!dateOf(date))return;data.plans.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name,type:$('planType').value,date:new Date(date).toISOString(),notes:$('planNotes').value.trim()});$('planForm').reset();persist();render()});
 $('planSearch').addEventListener('input',renderPlans);$('planFilter').addEventListener('change',renderPlans);
+$('budgetLimit').value=data.budgetLimit||'';$('budgetSpent').value=data.budgetSpent||'';
 ['budgetLimit','budgetSpent'].forEach(id=>$(id).addEventListener('change',()=>{data[id]=$(id).value;persist();renderBudget()}));
 document.querySelectorAll('[data-task]').forEach(b=>{b.checked=!!data.tasks[b.dataset.task];b.addEventListener('change',()=>{data.tasks[b.dataset.task]=b.checked;persist();renderReadiness()})});
 $('resetTasks').addEventListener('click',()=>{if(!confirm('Reset all matchday checklist tasks?'))return;data.tasks={};document.querySelectorAll('[data-task]').forEach(b=>b.checked=false);persist();renderReadiness()});
