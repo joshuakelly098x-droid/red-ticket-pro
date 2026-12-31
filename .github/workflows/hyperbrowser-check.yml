@@ -1,0 +1,58 @@
+name: Validate Hyperbrowser integration
+on:
+  push:
+    paths:
+      - "api/**"
+      - "examples/**"
+      - "index.html"
+      - "package.json"
+      - "vercel.json"
+      - ".github/workflows/hyperbrowser-check.yml"
+  pull_request:
+    paths:
+      - "api/**"
+      - "examples/**"
+      - "index.html"
+      - "package.json"
+      - "vercel.json"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check server and example syntax
+        run: |
+          node --check api/hyperbrowser.js
+          node --check examples/hyperbrowser-browser.mjs
+      - name: Check inline app JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.inside = False
+                  self.parts = []
+                  self.current = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.inside = True
+                      self.current = []
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.inside:
+                      self.parts.append("".join(self.current))
+                      self.inside = False
+              def handle_data(self, data):
+                  if self.inside:
+                      self.current.append(data)
+          parser = Scripts()
+          parser.feed(Path("index.html").read_text())
+          Path("/tmp/red-ticket-app.js").write_text("\\n".join(parser.parts))
+          PY
+          node --check /tmp/red-ticket-app.js
