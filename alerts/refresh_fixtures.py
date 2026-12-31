@@ -1,74 +1,58 @@
 #!/usr/bin/env python3
 """Refresh the public fixtures feed from Liverpool FC's official fixtures page."""
-# Hourly GitHub Actions refresh; the app reads the generated fixtures.json.
 import datetime as dt, html, json, re, urllib.request
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 URL = "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures"
 OUT = Path("fixtures.json")
 
 def get():
-    req = urllib.request.Request(URL, headers={"User-Agent":"Mozilla/5.0 RED-TICKET-PRO fan fixture feed"})
+    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 RED-TICKET-PRO fan fixture feed"})
     with urllib.request.urlopen(req, timeout=40) as response:
         return response.read().decode("utf-8", "replace")
 
-def walk(value):
-    if isinstance(value, dict):
-        if value.get("@type") in ("SportsEvent", "Event", "FootballMatch"):
-            yield value
-        for child in value.values():
-            yield from walk(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from walk(child)
+def first(pattern, text):
+    m = re.search(pattern, text)
+    return html.unescape(m.group(1)) if m else ""
 
-def clean(v):
-    if isinstance(v, dict):
-        return v.get("name", "")
-    return str(v or "")
+def parse(page):
+    # The match data sits inside script strings, so quotes arrive escaped.
+    page = page.replace('\\"', '"')
+    kicks = list(re.finditer(r'"kickOffUtc":"([^"]+)"', page))
+    found = {}
+    for i, kick in enumerate(kicks):
+        end = kicks[i + 1].start() if i + 1 < len(kicks) else kick.end() + 8000
+        card = page[kick.start():end]
+        teams = re.findall(r'fixtureCardSlotted__teamName--(?:opponent|client)[^"]*","children":"([^"]+)"', card)
+        if len(teams) < 2:
+            continue
+        competition = first(r'"className":"srOnly","children":"([^"]+)"', card)
+        if '"timeTbc":true' in card[:200] or '"dateTbc":true' in card[:200]:
+            competition = (competition + " · date or time to be confirmed").strip(" ·")
+        name = html.unescape(f"{teams[0]} v {teams[1]}")
+        found[(name, kick.group(1))] = {
+            "name": name,
+            "date": kick.group(1),
+            "competition": competition,
+            "venue": first(r'fixtureCardSlotted__stadium__[^"]*","children":"([^"]+)"', card),
+            "url": URL,
+            "ticketUrl": "https://www.liverpoolfc.com/tickets",
+        }
+    return sorted(found.values(), key=lambda e: e["date"])
 
 def main():
-    page = get()
-    events = []
-    for match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', page, re.I | re.S):
-        try:
-            data = json.loads(html.unescape(match.group(1)))
-        except Exception:
-            continue
-        for event in walk(data):
-            name = clean(event.get("name"))
-            start = event.get("startDate")
-            if not name or not start or "Liverpool" not in name:
-                continue
-            events.append({
-                "name": name,
-                "date": start,
-                "competition": clean(event.get("sport")) or clean(event.get("superEvent")),
-                "venue": clean(event.get("location")),
-                "url": event.get("url") or URL,
-                "ticketUrl": "https://www.liverpoolfc.com/tickets",
-            })
-    if not events:
-        # Keep the existing feed intact rather than publish an empty/false feed.
-        raise SystemExit("No structured Liverpool match events found; feed not overwritten.")
-    unique = { (e["name"], e["date"]): e for e in events }
     now = dt.datetime.now(dt.timezone.utc)
-    upcoming = []
-    for event in unique.values():
-        try:
-            when = dt.datetime.fromisoformat(event["date"].replace("Z", "+00:00"))
-        except ValueError:
-            continue
-        if when >= now - dt.timedelta(days=1):
-            upcoming.append(event)
-    upcoming.sort(key=lambda e:e["date"])
+    upcoming = [e for e in parse(get())
+                if dt.datetime.fromisoformat(e["date"].replace("Z", "+00:00")) >= now - dt.timedelta(days=1)]
+    if not upcoming:
+        # Keep the existing feed rather than publish an empty one.
+        raise SystemExit("No upcoming Liverpool fixtures found; feed not overwritten.")
     feed = {
         "source": URL,
-        "updatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "updatedAt": now.isoformat(),
         "timezone": "Europe/London",
         "matches": upcoming,
-        "notice": "Fixtures are sourced from Liverpool FC. Ticket sale windows and availability must be confirmed on each official ticket page."
+        "notice": "Fixtures are sourced from Liverpool FC. Confirm ticket sales on each official ticket page.",
     }
     OUT.write_text(json.dumps(feed, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Published {len(upcoming)} upcoming fixtures.")
