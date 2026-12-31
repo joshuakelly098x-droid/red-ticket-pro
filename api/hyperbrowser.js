@@ -56,6 +56,7 @@ export default async function handler(req, res) {
     hb = client();
     if (action === "start") {
       let session;
+      let browser;
       let handedOff = false;
       try {
         session = await hb.sessions.create({
@@ -63,6 +64,10 @@ export default async function handler(req, res) {
           screen: { width: 1280, height: 800 },
         });
         if (!session?.id || !session?.liveUrl) throw new Error("Hyperbrowser did not return a usable session.");
+        browser = await chromium.connectOverCDP(`${session.wsEndpoint}&keepAlive=true`);
+        const context = browser.contexts()[0];
+        const page = context.pages()[0] ?? await context.newPage();
+        await page.goto(OFFICIAL_PAGES[0], { waitUntil: "domcontentloaded", timeout: 15000 });
         handedOff = true;
         return send(res, 200, {
           ok: true,
@@ -72,7 +77,11 @@ export default async function handler(req, res) {
           expiresInMinutes: 15,
         });
       } finally {
-        if (session?.id && !handedOff) await hb.sessions.stop(session.id).catch(() => {});
+        try {
+          await browser?.close();
+        } finally {
+          if (session?.id && !handedOff) await hb.sessions.stop(session.id).catch(() => {});
+        }
       }
     }
 
