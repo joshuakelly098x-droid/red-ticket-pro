@@ -49,15 +49,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <section class="panel"><div class="row"><h2>Next ticket sales</h2><span class="pill">Checked 4× daily</span></div><label class="check"><input type="checkbox" id="women"> Include women's matches</label><div id="sales" aria-live="polite"><p class="empty">Loading sale dates…</p></div></section>
 
 
-<section class="panel" id="upcomingFixtures"><div class="row wrap"><h2>Upcoming Liverpool games & tickets</h2><span class="pill good">UK times · 2026/27</span></div>
-<p class="section-hint">Upcoming men's first-team fixtures with official ticket information. Open each club page for the latest sale status and buying options. Ticket availability can change.</p>
-<div class="item"><div class="row wrap"><div class="item-title">Liverpool v Coventry City</div><span class="pill">Premier League · Home</span></div><small>Saturday 2 January 2027 · 15:00 GMT · Anfield</small><p class="note">Additional Members Sale was scheduled for 23 December. Registration has ended; check the official match page and Ticket Exchange for any current eligible options. Sale requires All Red membership and registration; one ticket per qualifying supporter, up to four per booking.</p><div class="item-actions"><a class="btn" href="https://www.liverpoolfc.com/tickets/match/liverpool-v-coventry-city-english-premier-league-20270102" target="_blank" rel="noopener">Official ticket details</a><a class="btn secondary" href="https://www.liverpoolfc.com/tickets/ticket-exchange" target="_blank" rel="noopener">Official Ticket Exchange</a></div></div>
-<div class="item"><div class="row wrap"><div class="item-title">Sunderland v Liverpool</div><span class="pill">Premier League · Away</span></div><small>Tuesday 5 January 2027 · 20:15 GMT · Stadium of Light</small><p class="note">Away allocation sales have ended and the latest sale is marked sold out. Away tickets were restricted to qualifying Season Ticket Holders and All Red members with the required away credit. Do not travel without a ticket.</p><div class="item-actions"><a class="btn" href="https://www.liverpoolfc.com/tickets/match/sunderland-v-liverpool-english-premier-league-20270105" target="_blank" rel="noopener">Official ticket details</a></div></div>
-<div class="item"><div class="row wrap"><div class="item-title">Liverpool v Crystal Palace</div><span class="pill">Carabao Cup · Home</span></div><small>Wednesday 13 January 2027 · 20:00 GMT · Anfield</small><p class="note">Ticket sales are based on League Cup home credits. Priority Right Holders: 5 January, 13:00–15:00. Two-credit sale: 5 January 15:00 to 6 January 07:30. One-credit sale: 6 January 08:15 to 7 January 10:30. A further registered-member sale may take place 7 January at 11:00 only if tickets remain. Local ballot registration has closed. Adult general admission price: £30.</p><div class="item-actions"><a class="btn" href="https://www.liverpoolfc.com/tickets/match/liverpool-v-crystal-palace-english-league-cup-20270113" target="_blank" rel="noopener">Official ticket details / buy</a></div></div>
-<div class="item"><div class="row wrap"><div class="item-title">Liverpool v Crystal Palace</div><span class="pill">Premier League · Home</span></div><small>Saturday 16 January 2027 · 15:00 GMT · Anfield</small><p class="note">Additional Members Sale registration: 4 January 11:00 to 5 January 10:00. Sale: 11 January from 11:00. All Red Full, Light or Junior members who register; one ticket per qualifying supporter, up to four per booking. Young Adult and local ballots also open 4 January 10:00 to 5 January 09:00 for eligible supporters. Tickets subject to availability.</p><div class="item-actions"><a class="btn" href="https://www.liverpoolfc.com/tickets/match/liverpool-v-crystal-palace-2026-27" target="_blank" rel="noopener">Official ticket details / buy</a><a class="btn secondary" href="https://www.liverpoolfc.com/tickets/ticket-exchange" target="_blank" rel="noopener">Official Ticket Exchange</a></div></div>
-<div class="item"><div class="row wrap"><div class="item-title">Manchester United v Liverpool</div><span class="pill">Premier League · Away</span></div><small>Sunday 24 January 2027 · 16:30 GMT · Old Trafford</small><p class="note">Away sale begins 5 January at 08:15 for Season Ticket Holders and All Red members with a Premier League Away Match Credit Balance of 14 or more. Sale is guaranteed for eligible supporters during the stated window; check the club page for full closing time and any later sale stages.</p><div class="item-actions"><a class="btn" href="https://www.liverpoolfc.com/tickets/match/manchester-united-v-liverpool-english-premier-league-20270124" target="_blank" rel="noopener">Official ticket details / buy</a></div></div>
-<p class="note">Buying links lead to Liverpool FC's official ticket pages. A link does not mean tickets are currently available; sales may be closed, sold out or restricted by membership and loyalty credits. Official resale for Premier League home matches is through the club's Ticket Exchange.</p>
-</section>
+<section class="panel" id="upcomingFixtures"><div class="row wrap"><h2>Live upcoming Liverpool fixtures</h2><span class="pill good">Official club feed</span></div>
+<p class="section-hint">Automatically refreshed from Liverpool FC's fixtures page. All kick-off times shown in UK time.</p>
+<div class="row wrap"><small id="fixtureUpdated" class="muted">Checking latest feed…</small><button type="button" class="secondary" id="refreshFixtures">Refresh now</button></div>
+<div id="fixtureFeed" aria-live="polite"><p class="empty">Loading official fixtures…</p></div>
+<p class="note">Ticket sale windows, eligibility and seat availability are not guaranteed by a fixture listing. Use each official ticket link for the latest match-specific sale information. This app does not purchase tickets or monitor individual seats.</p></section>
 
 <section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
@@ -138,6 +134,40 @@ function network(){const online=navigator.onLine;$('networkStatus').textContent=
 $('todayLabel').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'}).format(new Date())+' · UK time';
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
+
+async function loadFixtures(){
+ const box=$('fixtureFeed'),status=$('fixtureUpdated');
+ status.textContent='Refreshing from official fixture feed…';
+ try{
+  const response=await fetch('./fixtures.json?updated='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Feed not published yet');
+  const feed=await response.json();
+  if(!Array.isArray(feed.matches)||!feed.matches.length)throw new Error('No fixtures in feed yet');
+  box.innerHTML='';
+  const upcoming=feed.matches.filter(m=>m.date&&new Date(m.date)>=new Date(Date.now()-86400000)).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!upcoming.length){box.textContent='No upcoming fixtures found in the latest official feed.';return}
+  upcoming.forEach(m=>{
+   const item=document.createElement('div');item.className='item';
+   const title=document.createElement('div');title.className='item-title';title.textContent=m.name||'Liverpool fixture';
+   const when=new Date(m.date);
+   const meta=document.createElement('small');meta.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(when)+' · '+countdown(when);
+   const details=document.createElement('small');details.textContent=[m.competition,m.venue].filter(Boolean).join(' · ')||'Liverpool FC first team';
+   const actions=document.createElement('div');actions.className='item-actions';
+   const ticket=document.createElement('a');ticket.className='btn';ticket.href=m.ticketUrl||'https://www.liverpoolfc.com/tickets';ticket.target='_blank';ticket.rel='noopener';ticket.textContent='Official ticket information';
+   const match=document.createElement('a');match.className='btn secondary';match.href=m.url||'https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures';match.target='_blank';match.rel='noopener';match.textContent='Match centre';
+   actions.append(ticket,match);item.append(title,meta,details,actions);box.append(item);
+  });
+  const stamp=feed.updatedAt?new Date(feed.updatedAt):null;
+  status.textContent='Feed updated '+(stamp?new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short',timeZoneName:'short'}).format(stamp):'recently')+' · auto refresh hourly';
+ }catch(error){
+  status.textContent='Live feed temporarily unavailable';
+  box.innerHTML='<p class="empty">The official feed has not published successfully yet. Use the live fixtures page directly while it retries.</p>';
+  const a=document.createElement('a');a.href='https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures';a.target='_blank';a.rel='noopener';a.textContent='Open Liverpool FC fixtures';a.className='btn';box.append(a);
+ }
+}
+$('refreshFixtures').addEventListener('click',loadFixtures);
+loadFixtures();
+
 let sales=[];
 function ukDate(text){const guess=new Date(text.replace(' ','T')+':00Z');const uk=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(guess).reduce((o,p)=>(o[p.type]=p.value,o),{});return new Date(guess-(Date.UTC(uk.year,uk.month-1,uk.day,uk.hour,uk.minute)-guess))}
 const fixtureName=t=>t.replace('Ticket sale dates: ','').replace(/( English| Womens| 20\d{6}| 202\d ?\d\d).*$/,'');
