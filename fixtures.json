@@ -1,0 +1,208 @@
+{
+  "source": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+  "updatedAt": "2026-12-31T22:14:49.437859+00:00",
+  "timezone": "Europe/London",
+  "matches": [
+    {
+      "name": "Liverpool v Coventry",
+      "date": "2027-01-02T15:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield, Liverpool",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Sunderland v Liverpool",
+      "date": "2027-01-05T20:15:00.000Z",
+      "competition": "Premier League",
+      "venue": "Stadium of Light, Sunderland",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Nottm Forest v Liverpool",
+      "date": "2027-01-09T17:15:00.000Z",
+      "competition": "FA Cup",
+      "venue": "The City Ground, Nottingham",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Crystal Palace",
+      "date": "2027-01-13T20:00:00.000Z",
+      "competition": "Carabao Cup",
+      "venue": "Anfield, Liverpool",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Crystal Palace",
+      "date": "2027-01-16T15:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Inter v Liverpool",
+      "date": "2027-01-19T20:00:00.000Z",
+      "competition": "Champions League",
+      "venue": "San Siro",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Man Utd v Liverpool",
+      "date": "2027-01-24T16:30:00.000Z",
+      "competition": "Premier League",
+      "venue": "Old Trafford, Manchester",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Lens",
+      "date": "2027-01-27T20:00:00.000Z",
+      "competition": "Champions League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Everton",
+      "date": "2027-01-30T12:30:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield, Liverpool",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Crystal Palace v Liverpool",
+      "date": "2027-02-03T20:00:00.000Z",
+      "competition": "Carabao Cup",
+      "venue": "Selhurst Park, London",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Arsenal v Liverpool",
+      "date": "2027-02-07T16:30:00.000Z",
+      "competition": "Premier League",
+      "venue": "Emirates Stadium, London",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Coventry v Liverpool",
+      "date": "2027-02-10T19:30:00.000Z",
+      "competition": "Premier League",
+      "venue": "Coventry Building Society Arena, Coventry",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Hull",
+      "date": "2027-02-21T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield, Liverpool",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Spurs v Liverpool",
+      "date": "2027-02-27T17:30:00.000Z",
+      "competition": "Premier League",
+      "venue": "Tottenham Hotspur Stadium, London",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Aston Villa",
+      "date": "2027-03-03T20:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Ipswich",
+      "date": "2027-03-13T15:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Fulham v Liverpool",
+      "date": "2027-03-20T15:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Craven Cottage ",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Newcastle",
+      "date": "2027-04-10T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Nottm Forest v Liverpool",
+      "date": "2027-04-17T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "City Ground",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Leeds v Liverpool",
+      "date": "2027-04-24T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Elland Road ",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Chelsea",
+      "date": "2027-05-01T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Man City v Liverpool",
+      "date": "2027-05-08T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Etihad",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Brentford",
+      "date": "2027-05-15T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Brighton v Liverpool",
+      "date": "2027-05-23T14:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "American Express Stadium",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    },
+    {
+      "name": "Liverpool v Bournemouth",
+      "date": "2027-05-30T15:00:00.000Z",
+      "competition": "Premier League",
+      "venue": "Anfield",
+      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
+      "ticketUrl": "https://www.liverpoolfc.com/tickets"
+    }
+  ],
+  "notice": "Fixtures are sourced from Liverpool FC. Confirm ticket sales on each official ticket page."
+}
