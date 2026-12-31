@@ -97,9 +97,9 @@ export default async function handler(req, res) {
         for (const url of OFFICIAL_PAGES) {
           const page = await context.newPage();
           try {
-            await page.goto(url, { waitUntil: "domcontentloaded", timeout: 18000 });
-            const title = await page.title();
-            const body = await page.locator("body").innerText({ timeout: 8000 }).catch(() => "");
+            await page.goto(url, { waitUntil: "domcontentloaded", timeout: 10000 });
+            await page.locator("details > summary").evaluateAll(nodes => nodes.forEach(node => node.click())).catch(() => {});\n            const title = await page.title();
+            const body = await page.locator("body").innerText({ timeout: 5000 }).catch(() => "");
             const lines = body.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
             const terms = requestText.toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length > 3);
             const relevant = lines.filter(line => {
