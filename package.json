@@ -1,11 +1,15 @@
 {
   "name": "red-ticket-pro",
   "private": true,
-  "version": "1.0.0",
-  "description": "Liverpool FC ticket companion",
+  "version": "1.1.0",
+  "description": "Liverpool FC ticket companion with secure Hyperbrowser cloud research",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "hyperbrowser:example": "node examples/hyperbrowser-browser.mjs"
+    "hyperbrowser:example": "node examples/hyperbrowser-browser.mjs",
+    "dev": "vercel dev"
   },
   "dependencies": {
     "@hyperbrowser/sdk": "^1.0.0",
