@@ -18,3 +18,4 @@ jobs:
       - run: python3 alerts/check.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

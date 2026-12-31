@@ -44,6 +44,19 @@ def api(method, path, body=None):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
+def notify(title, message, link):
+    """Push to the phone through ntfy. Does nothing until the NTFY_TOPIC secret is set."""
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if not topic:
+        return
+    body = {"topic": topic, "title": title, "message": message, "click": link, "priority": 4}
+    req = urllib.request.Request("https://ntfy.sh/", data=json.dumps(body).encode(), method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30):
+            print("Phone notification sent")
+    except Exception as e:
+        print(f"Phone notification failed: {type(e).__name__}")
+
 def all_issues():
     page = 1
     while True:
@@ -90,6 +103,9 @@ def main():
             api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} new dates: {', '.join(new)}\n\n{SITE}{path}"})
         else:
             api("POST", "/issues", {"title": title, "body": body, "labels": ["ticket-alert"]})
+        notify(name_of(path), "New sale dates (UK): " + ", ".join(new) + ". Tap to open the official page.", SITE + path)
+    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        notify("RED TICKET PRO test", "Notifications are working. Tap to see official tickets.", SITE + "/tickets")
     if failed == len(paths):
         sys.exit("Every fixture page failed to load.")
 
