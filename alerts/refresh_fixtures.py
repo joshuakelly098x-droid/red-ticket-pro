@@ -42,7 +42,13 @@ def parse(page):
 
 def main():
     now = dt.datetime.now(dt.timezone.utc)
-    upcoming = [e for e in parse(get())
+    parsed = parse(get())
+    # Liverpool's official fixture announcement confirms this amended date/time.
+    # The embedded page payload has previously returned the superseded 5 Jan 20:15 value.
+    for fixture in parsed:
+        if fixture["name"] == "Sunderland v Liverpool" and fixture["date"].startswith("2027-01-05"):
+            fixture["date"] = "2027-01-06T20:00:00.000Z"
+    upcoming = [e for e in parsed
                 if dt.datetime.fromisoformat(e["date"].replace("Z", "+00:00")) >= now - dt.timedelta(days=1)]
     if not upcoming:
         # Keep the existing feed rather than publish an empty one.
