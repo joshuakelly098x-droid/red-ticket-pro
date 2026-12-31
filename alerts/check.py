@@ -76,7 +76,7 @@ def remind(name, date, link, now):
     if send - now > dt.timedelta(minutes=1):
         at = int(send.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
     what = {"register": "Registration opens", "sale": "Sale opens"}.get(date[17:], "Ticket time")
-    return notify(name, f"{what} at {when:%H:%M} UK on {when:%a %d %b}. Tap and get ready to queue.", link, at)
+    return notify(name, f"{what} at {when:%H:%M} UK on {when:%a %d %b}. Tap to open Mail, then tap the Liverpool link.", "message://", at)
 
 def all_issues():
     page = 1
@@ -137,7 +137,7 @@ def main():
         else:
             api("POST", "/issues", {"title": title, "body": body, "labels": ["ticket-alert"]})
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-        notify("RED TICKET PRO test", "Notifications are working. Tap to see official tickets.", SITE + "/tickets")
+        notify("RED TICKET PRO test", "Notifications are working. Tap to check that Mail opens.", "message://")
     if failed == len(paths):
         sys.exit("Every fixture page failed to load.")
 
