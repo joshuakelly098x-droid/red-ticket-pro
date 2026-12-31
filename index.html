@@ -55,7 +55,30 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <div id="fixtureFeed" aria-live="polite"><p class="empty">Loading official fixtures…</p></div>
 <p class="note">Ticket sale windows, eligibility and seat availability are not guaranteed by a fixture listing. Use each official ticket link for the latest match-specific sale information. This app does not purchase tickets or monitor individual seats.</p></section>
 
-<section class="panel"><h2>Official Liverpool links</h2><div class="links">
+<section class="panel" id="hyperbrowserPanel">
+<div class="row wrap"><h2>Hyperbrowser cloud agent</h2><span class="pill" id="hbStatusPill">Not connected</span></div>
+<p class="section-hint">Control a cloud browser from your iPhone. The API key stays on the server; only your app access token is stored on this device.</p>
+<details id="hbSettings">
+<summary style="cursor:pointer;font-weight:700;padding:8px 0">One-time connection settings</summary>
+<label for="hbApiBase">Vercel backend URL</label><input id="hbApiBase" type="url" inputmode="url" placeholder="https://your-project.vercel.app" autocomplete="url">
+<label for="hbAccessToken">App access token</label><input id="hbAccessToken" type="password" placeholder="Paste the APP_ACCESS_TOKEN from Vercel" autocomplete="off">
+<div class="two-buttons" style="margin-top:10px"><button type="button" id="hbSaveSettings">Save settings</button><button type="button" class="secondary" id="hbTestConnection">Test connection</button></div>
+<p class="note">Create these values in Vercel once. Never enter your Hyperbrowser API key here; it belongs only in Vercel Environment Variables.</p>
+</details>
+<div class="pills"><span class="pill" id="hbBrowserStatus">Browser: stopped</span><span class="pill">Read-only research</span><span class="pill">15-minute session limit</span></div>
+<div class="two-buttons">
+<button type="button" id="hbStart">Start Browser</button>
+<button type="button" class="danger" id="hbStop" disabled>Stop Browser</button>
+</div>
+<div id="hbLiveView" class="empty" aria-live="polite">Start a browser to receive a secure live-view link.</div>
+<label for="hbTask">What should the Liverpool agent check?</label>
+<textarea id="hbTask" maxlength="300" placeholder="Check upcoming men's fixtures, ticket sale dates, member eligibility and official ticket links.">Check upcoming men's first-team fixtures, ticket sale dates, member eligibility and official ticket links. Use UK local time.</textarea>
+<div class="two-buttons"><button type="button" id="hbRun">Run Task</button><button type="button" class="secondary" id="hbRetry" disabled>Retry last task</button></div>
+<div id="hbMessage" class="empty" role="status" aria-live="polite">Configure the backend URL and app access token to connect.</div>
+<div id="hbResults" aria-live="polite"></div>
+<p class="note">The agent reads official Liverpool FC pages only. It does not sign in, bypass queues, purchase tickets or verify individual seat inventory. Confirm sale status and eligibility on the official ticketing page.</p>
+</section>
+\n<section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
 <a class="btn secondary" href="https://ticketing.liverpoolfc.com/" target="_blank" rel="noopener">Ticketing Login</a>
 <a class="btn secondary" href="https://www.liverpoolfc.com/memberships" target="_blank" rel="noopener">Membership</a>
@@ -135,7 +158,28 @@ $('todayLabel').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Lo
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
 
-async function loadFixtures(){
+
+// Hyperbrowser iPhone controls. The API key remains server-side in Vercel.
+const HB_STORE='red-ticket-pro-hyperbrowser-v1';
+let hbConfig={apiBase:'',accessToken:''};
+let hbSessionId='';
+let hbLastTask='';
+try{const saved=JSON.parse(localStorage.getItem(HB_STORE)||'{}');hbConfig={...hbConfig,...saved};hbSessionId=localStorage.getItem(HB_STORE+'-session')||'';}catch{}
+$('hbApiBase').value=hbConfig.apiBase||'';
+$('hbAccessToken').value=hbConfig.accessToken||'';
+function hbSetStatus(message,kind=''){ $('hbMessage').textContent=message; $('hbStatusPill').textContent=kind==='ok'?'Connected':kind==='busy'?'Working…':kind==='error'?'Needs attention':'Not connected';}
+function hbSetBusy(busy){['hbStart','hbStop','hbRun','hbRetry','hbTestConnection','hbSaveSettings'].forEach(id=>{const el=$(id);if(el)el.disabled=busy||((id==='hbStop'||id==='hbRetry')&&!(id==='hbStop'?!!hbSessionId:!!hbLastTask))});}
+function hbSync(){ $('hbBrowserStatus').textContent='Browser: '+(hbSessionId?'active':'stopped');$('hbStop').disabled=!hbSessionId;try{localStorage.setItem(HB_STORE+'-session',hbSessionId)}catch{}}
+function hbSave(){const base=$('hbApiBase').value.trim().replace(/\/+$/,'');const token=$('hbAccessToken').value.trim();try{const u=new URL(base);if(!['https:','http:'].includes(u.protocol))throw new Error();}catch{hbSetStatus('Enter a valid Vercel backend URL (https://…).','error');return false}if(!token){hbSetStatus('Enter the app access token from Vercel.','error');return false}hbConfig={apiBase:base,accessToken:token};try{localStorage.setItem(HB_STORE,JSON.stringify(hbConfig))}catch{}hbSetStatus('Connection settings saved on this device.');return true}
+async function hbRequest(payload){if(!hbConfig.apiBase||!hbConfig.accessToken)throw new Error('Save your Vercel backend URL and app access token first.');const response=await fetch(hbConfig.apiBase+'/api/hyperbrowser',{method:payload.action==='health'?'GET':'POST',headers:{'Content-Type':'application/json','X-App-Token':hbConfig.accessToken},body:payload.action==='health'?undefined:JSON.stringify(payload),cache:'no-store'});let result={};try{result=await response.json()}catch{}if(!response.ok)throw new Error(result.error||('Backend request failed ('+response.status+').'));return result}
+$('hbSaveSettings').addEventListener('click',()=>{if(hbSave())$('hbSettings').open=false});
+$('hbTestConnection').addEventListener('click',async()=>{if(!hbSave())return;hbSetBusy(true);hbSetStatus('Testing secure backend connection…','busy');try{await hbRequest({action:'health'});hbSetStatus('Secure backend connection successful.','ok')}catch(e){hbSetStatus(e.message,'error')}finally{hbSetBusy(false);hbSync()}});
+$('hbStart').addEventListener('click',async()=>{if(!hbConfig.apiBase&&!hbSave())return;hbSetBusy(true);hbSetStatus('Starting cloud browser…','busy');$('hbLiveView').textContent='Creating a cloud browser session…';try{const result=await hbRequest({action:'start'});hbSessionId=result.sessionId;hbSync();$('hbLiveView').replaceChildren();const a=document.createElement('a');a.href=result.liveUrl;a.target='_blank';a.rel='noopener';a.className='btn secondary';a.textContent='Open live cloud browser';$('hbLiveView').append(a);const p=document.createElement('p');p.className='note';p.textContent='This session automatically expires after '+result.expiresInMinutes+' minutes. Stop it when finished.';$('hbLiveView').append(p);hbSetStatus('Cloud browser started.','ok')}catch(e){$('hbLiveView').textContent='No browser session is running.';hbSetStatus(e.message,'error')}finally{hbSetBusy(false);hbSync()}});
+$('hbStop').addEventListener('click',async()=>{if(!hbSessionId)return;hbSetBusy(true);hbSetStatus('Stopping cloud browser…','busy');try{await hbRequest({action:'stop',sessionId:hbSessionId});hbSessionId='';$('hbLiveView').textContent='Cloud browser stopped.';hbSetStatus('Cloud browser stopped.','ok')}catch(e){hbSetStatus(e.message,'error')}finally{hbSetBusy(false);hbSync()}});
+function hbRenderResults(data){const root=$('hbResults');root.innerHTML='';const summary=document.createElement('p');summary.className='note';summary.textContent='Checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short',timeZoneName:'short'}).format(new Date(data.checkedAt))+' · UK time';root.append(summary);(data.results||[]).forEach(source=>{const card=document.createElement('div');card.className='item';const title=document.createElement('div');title.className='item-title';title.textContent=source.title||'Official Liverpool page';const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener';link.textContent='Open official source';link.style.color='#fff';const list=document.createElement('ul');list.style.paddingLeft='20px';(source.excerpts||[]).slice(0,25).forEach(line=>{const li=document.createElement('li');li.textContent=line;li.style.margin='5px 0';li.style.overflowWrap='anywhere';list.append(li)});card.append(title,link,list);root.append(card)});const note=document.createElement('p');note.className='note';note.textContent=data.note||'Confirm ticket availability and eligibility directly with Liverpool FC.';root.append(note)}
+async function hbRunTask(retry=false){if(!hbConfig.apiBase&&!hbSave())return;const task=retry?hbLastTask:$('hbTask').value.trim();if(!task){hbSetStatus('Enter a task for the Liverpool agent.','error');return}hbLastTask=task;$('hbRetry').disabled=false;hbSetBusy(true);$('hbResults').textContent='';hbSetStatus('Checking official Liverpool pages in a cloud browser…','busy');$('hbMessage').textContent='This may take up to a minute. Keep this page open.';try{const result=await hbRequest({action:'run',task});hbRenderResults(result);hbSetStatus('Research completed. Check the source links and confirm details on the club site.','ok')}catch(e){hbSetStatus(e.message,'error');$('hbMessage').textContent=e.message+' You can retry the same task.'}finally{hbSetBusy(false);hbSync();$('hbRetry').disabled=!hbLastTask}}
+$('hbRun').addEventListener('click',()=>hbRunTask(false));$('hbRetry').addEventListener('click',()=>hbRunTask(true));hbSync();
+\nasync function loadFixtures(){
  const box=$('fixtureFeed'),status=$('fixtureUpdated');
  status.textContent='Refreshing from official fixture feed…';
  try{
