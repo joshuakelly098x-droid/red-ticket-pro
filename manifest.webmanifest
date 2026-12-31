@@ -1,0 +1,11 @@
+{
+  "name": "RED TICKET PRO",
+  "short_name": "RED TICKET PRO",
+  "description": "Independent Liverpool FC ticket and matchday planner",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#111114",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
