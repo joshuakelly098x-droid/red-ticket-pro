@@ -5,7 +5,8 @@ from zoneinfo import ZoneInfo
 SITE = "https://www.liverpoolfc.com"
 LISTS = ["/tickets", "/tickets/tickets-availability"]
 LINK = re.compile(r"/tickets/(?:match|tickets-availability)/[a-z0-9-]+")
-SALE = re.compile(r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]* (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4}), (\d{1,2})[:.](\d{2})\s?([ap]m)?", re.I)
+SALE = re.compile(r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]* (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4}),? (\d{1,2})(?:[:.](\d{2})\s?([ap]m)?|\s?([ap]m))", re.I)
+KIND = re.compile(r"register|registration|on sale|ticket sale", re.I)
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 
 def get(url):
@@ -20,16 +21,20 @@ def text_of(page):
 def sale_dates(text, now):
     found = set()
     for m in SALE.finditer(text):
-        day, mon, year, hour, minute, half = m.groups()
-        hour = int(hour)
-        if half and half.lower() == "pm" and hour < 12:
+        day, mon, year, hour, minute, half, bare = m.groups()
+        hour, half = int(hour), (half or bare or "").lower()
+        if half == "pm" and hour < 12:
             hour += 12
+        elif half == "am" and hour == 12:
+            hour = 0
         try:
-            when = dt.datetime(int(year), MONTHS.index(mon.lower()) + 1, int(day), hour, int(minute))
+            when = dt.datetime(int(year), MONTHS.index(mon.lower()) + 1, int(day), hour, int(minute or 0))
         except ValueError:
             continue
+        labels = KIND.findall(text[max(0, m.start() - 60):m.start()])
+        kind = "date" if not labels else "register" if labels[-1].lower().startswith("regist") else "sale"
         if when >= now:
-            found.add(when.strftime("%Y-%m-%d %H:%M"))
+            found.add(when.strftime("%Y-%m-%d %H:%M ") + kind)
     return sorted(found)
 
 def name_of(path):
@@ -48,14 +53,16 @@ def notify(title, message, link):
     """Push to the phone through ntfy. Does nothing until the NTFY_TOPIC secret is set."""
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     if not topic:
-        return
+        return False
     body = {"topic": topic, "title": title, "message": message, "click": link, "priority": 4}
     req = urllib.request.Request("https://ntfy.sh/", data=json.dumps(body).encode(), method="POST")
     try:
         with urllib.request.urlopen(req, timeout=30):
             print("Phone notification sent")
+            return True
     except Exception as e:
         print(f"Phone notification failed: {type(e).__name__}")
+        return False
 
 def all_issues():
     page = 1
@@ -91,19 +98,26 @@ def main():
             continue
         title = "Ticket sale dates: " + name_of(path)
         old = issues.get(title)
-        seen = set(re.findall(r"- (\d{4}-\d\d-\d\d \d\d:\d\d)", (old or {}).get("body") or ""))
-        new = [d for d in dates if d not in seen]
-        if not new:
+        text = (old or {}).get("body") or ""
+        listed = set(re.findall(r"^- (\d{4}-\d\d-\d\d \d\d:\d\d \w+)", text, re.M))
+        marker = re.search(r"<!-- pushed: (.*?) -->", text)
+        pushed = set(marker.group(1).split("|")) if marker else set()
+        pending = [d for d in dates if d not in pushed]
+        if not pending and listed == set(dates):
             continue
-        lines = "\n".join("- " + d for d in sorted(seen | set(dates)))
+        names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
+        summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)
+        if pending and notify(name_of(path), summary + " (UK). Tap for the official page.", SITE + path):
+            pushed |= set(pending)
         owner = os.environ["GITHUB_REPOSITORY_OWNER"]
-        body = f"@{owner} sale dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}"
+        lines = "\n".join("- " + d for d in dates)
+        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->"
         if old:
             api("PATCH", f"/issues/{old['number']}", {"body": body, "state": "open"})
-            api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} new dates: {', '.join(new)}\n\n{SITE}{path}"})
+            if set(dates) - listed:
+                api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} updated dates: {', '.join(dates)}\n\n{SITE}{path}"})
         else:
             api("POST", "/issues", {"title": title, "body": body, "labels": ["ticket-alert"]})
-        notify(name_of(path), "New sale dates (UK): " + ", ".join(new) + ". Tap to open the official page.", SITE + path)
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         notify("RED TICKET PRO test", "Notifications are working. Tap to see official tickets.", SITE + "/tickets")
     if failed == len(paths):
