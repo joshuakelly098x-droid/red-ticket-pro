@@ -4,71 +4,123 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111114">
-<meta name="description" content="RED TICKET PRO — an independent Liverpool FC matchday companion.">
+<meta name="description" content="RED TICKET PRO — an independent Liverpool FC ticket and matchday command centre.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RED TICKET PRO">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>RED TICKET PRO</title>
 <style>
-:root{color-scheme:dark;--bg:#101014;--panel:#1b1b22;--red:#d71920;--muted:#a8a8b3;--line:#34343e}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#301116 0,#101014 42%);color:#fff;font:16px/1.5 system-ui,-apple-system,sans-serif}
-main{width:min(760px,100%);margin:auto;padding:24px 18px 48px}
-header{text-align:center;padding:24px 0 18px} .crest{font-size:38px}h1{font-size:clamp(28px,8vw,42px);line-height:1.05;margin:8px 0;color:#fff;letter-spacing:1px} .sub{color:var(--muted);margin:8px 0 0}
-.panel{background:rgba(27,27,34,.94);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 12px 30px #0004}
-h2{font-size:19px;margin:0 0 12px}.links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-a.btn,button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--red);color:white;border:0;border-radius:12px;padding:13px 15px;font-weight:700;font-size:15px;min-height:48px;cursor:pointer}
-a.secondary{background:#30303a;border:1px solid #484853}
-label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;padding:13px;border-radius:10px;border:1px solid #4a4a55;background:#111116;color:#fff;font:inherit}
-form button{width:100%;margin-top:14px}.match{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.match:last-child{border:0}.match small{display:block;color:var(--muted)}.remove{background:#363640;padding:8px 11px;min-height:44px}
-.actions{display:flex;gap:8px;flex-shrink:0}.match>div:first-child{min-width:0;overflow-wrap:anywhere}.past strong{color:var(--muted)}
-.check{display:flex;align-items:center;gap:10px;margin:0;padding:8px 0;color:#fff;font-size:16px}.check input{flex-shrink:0;width:19px;height:19px;accent-color:var(--red)}
-.note{color:var(--muted);font-size:13px}.empty{color:var(--muted);font-size:14px}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 8px}
-@media(max-width:420px){.links{grid-template-columns:1fr}main{padding-left:14px;padding-right:14px}}
+:root{color-scheme:dark;--bg:#101014;--panel:#1b1b22;--red:#d71920;--red2:#a80f18;--muted:#a8a8b3;--line:#34343e;--green:#57c58a;--amber:#f2bb58}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#42131a 0,#101014 42%);color:#fff;font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+main{width:min(820px,100%);margin:auto;padding:calc(16px + env(safe-area-inset-top)) 15px calc(38px + env(safe-area-inset-bottom))}
+header{text-align:center;padding:17px 0 15px}.crest{font-size:35px}h1{font-size:clamp(28px,8vw,40px);line-height:1.05;margin:6px 0;letter-spacing:1px}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}.sub,.muted,.note{color:var(--muted)}.sub{margin:6px 0 0}.note{font-size:12px}
+.topline{display:flex;justify-content:center;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-top:12px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}.dot.off{background:var(--amber)}
+.panel{background:rgba(27,27,34,.96);border:1px solid var(--line);border-radius:17px;padding:16px;margin:13px 0;box-shadow:0 10px 26px #0003}
+.hero{background:linear-gradient(130deg,#6f101b,#27151b 72%);border-color:#87313b}.hero .big{font-size:28px;font-weight:850;line-height:1.15;margin:6px 0}.hero .muted{color:#f1cdd0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.stat{background:#0003;border:1px solid #ffffff20;border-radius:12px;padding:10px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:#e5c7ca}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.links{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+a.btn,button{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;background:var(--red);color:white;border:0;border-radius:11px;padding:12px 14px;font-weight:750;font-size:14px;min-height:44px;cursor:pointer;font-family:inherit}
+a.btn.secondary,button.secondary{background:#30303a;border:1px solid #484853}button.ghost{background:transparent;border:1px solid var(--line)}button.danger{background:#51242a;border:1px solid #78323a}
+button:disabled{opacity:.5;cursor:not-allowed}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4a4a55;background:#111116;color:#fff;font:inherit;min-height:44px}textarea{min-height:76px;resize:vertical}input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid #ff747b;outline-offset:2px}
+form button{width:100%;margin-top:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row.wrap{flex-wrap:wrap}.row>*{min-width:0}.bar{height:9px;background:#393943;border-radius:99px;overflow:hidden;margin:8px 0}.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--red),#ff747b);width:0}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.pill{font-size:11px;border:1px solid #454550;border-radius:99px;padding:4px 8px;color:#ddd}.pill.good{color:#a7efc5;border-color:#37664b}.pill.warn{color:#ffdc9b;border-color:#795c30}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item-title{font-weight:750;overflow-wrap:anywhere}.item small{display:block;color:var(--muted);margin-top:2px}.item-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.item-actions button{min-height:36px;padding:7px 10px;font-size:12px}
+.check{display:flex;align-items:flex-start;gap:10px;margin:0;padding:9px 0;color:#fff;font-size:14px}.check input{flex-shrink:0;width:19px;height:19px;min-height:19px;margin:2px 0;accent-color:var(--red)}
+.empty{color:var(--muted);font-size:13px;padding:6px 0}.hidden{display:none!important}.two-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.section-hint{font-size:12px;color:var(--muted);margin:-5px 0 10px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
+@media(max-width:420px){main{padding-left:12px;padding-right:12px}.grid2{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:8px}.stat b{font-size:18px}.links{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body><main>
-<header><div class="crest">🔴</div><h1>RED TICKET PRO</h1><p class="sub">Your Liverpool matchday companion</p></header>
-<section class="panel"><h2>Official ticket links</h2><div class="links">
+<header><div class="crest">🔴</div><h1>RED TICKET PRO</h1><p class="sub">Liverpool ticket & matchday command centre</p><div class="topline"><span class="dot" id="networkDot"></span><span id="networkStatus">Checking connection…</span><span>·</span><span id="todayLabel"></span></div></header>
+
+<section class="panel hero">
+<div class="row"><span class="pill">YOUR MATCHDAY DASHBOARD</span><span class="pill" id="readinessTag">0% ready</span></div>
+<div class="big" id="heroTitle">Your next matchday starts here</div>
+<div class="muted" id="heroSub">Add a fixture or ticket-sale date to start your countdown.</div>
+<div class="bar"><span id="readinessBar"></span></div>
+<div class="stats"><div class="stat"><b id="upcomingCount">0</b><span>Upcoming plans</span></div><div class="stat"><b id="tasksDone">0/6</b><span>Tasks complete</span></div><div class="stat"><b id="budgetLeft">€—</b><span>Budget remaining</span></div></div>
+</section>
+
+<section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
 <a class="btn secondary" href="https://ticketing.liverpoolfc.com/" target="_blank" rel="noopener">Ticketing Login</a>
-</div><p class="note">Always use official club channels and check membership and sale eligibility before a sale.</p><p class="note"><a style="color:#fff" href="https://github.com/joshuakelly098x-droid/red-ticket-pro/issues?q=label%3Aticket-alert" target="_blank" rel="noopener">See ticket sale date alerts</a></p></section>
-<section class="panel"><h2>Smart matchday overview</h2><div id="nextUp" class="empty">Add a reminder and I’ll keep your next event at the top.</div></section>
-<section class="panel"><h2>Match reminders</h2><label for="searchReminders">Find a saved reminder</label><input id="searchReminders" type="search" placeholder="Search fixtures…"><form id="reminderForm">
-<label for="fixture">Fixture / reminder</label><input id="fixture" maxlength="90" placeholder="e.g. Liverpool v Everton" required>
-<label for="date">Date and time</label><input id="date" type="datetime-local" required>
-<button type="submit">Save reminder</button></form><p class="note">For an alert, tap "Add to calendar" and save the event.</p><p class="note" id="status" role="status"></p><div id="reminders" aria-live="polite"></div></section>
-<section class="panel"><h2>Matchday checklist</h2><div id="checks">
-<label class="check"><input type="checkbox"> Check official ticket account and eligibility</label>
-<label class="check"><input type="checkbox"> Confirm ticket details and seat</label>
-<label class="check"><input type="checkbox"> Plan travel to Anfield</label>
-<label class="check"><input type="checkbox"> Check stadium entry guidance</label>
-<label class="check"><input type="checkbox"> Charge phone and bring required ID</label>
-</div><button class="remove" id="resetChecks" type="button">Reset checklist</button></section>
-<footer>Independent fan-made companion. Not affiliated with or endorsed by Liverpool FC.<br>No live ticket inventory, automated purchasing, queue bypass, or guaranteed availability. Verify all information with official sources.</footer>
+<a class="btn secondary" href="https://www.liverpoolfc.com/memberships" target="_blank" rel="noopener">Membership</a>
+<a class="btn secondary" href="https://www.liverpoolfc.com/news" target="_blank" rel="noopener">Official News</a>
+</div><p class="note">Sale dates, eligibility, prices and availability can change. Confirm everything on the official club site.</p></section>
+
+<section class="panel"><div class="row"><h2>Fixture & sale planner</h2><span class="pill">Saved on this device</span></div>
+<p class="section-hint">Track matches, ticket sales, travel bookings or any important deadline.</p>
+<form id="planForm">
+<label for="planName">What are you planning?</label><input id="planName" maxlength="100" placeholder="e.g. Liverpool v Arsenal — ticket sale" required>
+<div class="grid2"><div><label for="planType">Plan type</label><select id="planType"><option value="Match">Match</option><option value="Ticket sale">Ticket sale</option><option value="Travel">Travel</option><option value="Other">Other deadline</option></select></div><div><label for="planDate">Date & time</label><input id="planDate" type="datetime-local" required></div></div>
+<label for="planNotes">Notes (optional)</label><textarea id="planNotes" maxlength="500" placeholder="Membership eligibility, sale window, booking reference notes…"></textarea>
+<button type="submit">＋ Save to my planner</button></form>
+<div class="grid2" style="margin-top:10px"><div><label for="planSearch">Search plans</label><input id="planSearch" type="search" placeholder="Find a fixture…"></div><div><label for="planFilter">Show</label><select id="planFilter"><option value="all">All plans</option><option value="upcoming">Upcoming only</option><option value="past">Past plans</option><option value="Match">Matches</option><option value="Ticket sale">Ticket sales</option><option value="Travel">Travel</option></select></div></div>
+<div id="planList" aria-live="polite"></div></section>
+
+<section class="panel"><div class="row"><h2>Ticket budget</h2><span class="pill">EUR · personal planner</span></div>
+<p class="section-hint">Set your own spending limit. This does not fetch ticket prices.</p>
+<div class="grid2"><div><label for="budgetLimit">My maximum budget (€)</label><input id="budgetLimit" type="number" min="0" max="100000" step="1" inputmode="decimal" placeholder="e.g. 250"></div><div><label for="budgetSpent">Already spent / committed (€)</label><input id="budgetSpent" type="number" min="0" max="100000" step="1" inputmode="decimal" placeholder="e.g. 0"></div></div>
+<div class="row" style="margin-top:12px"><strong id="budgetMessage">Set a budget to begin.</strong><strong id="budgetPercent">—</strong></div><div class="bar"><span id="budgetBar"></span></div><p class="note" id="budgetHint">Remember to include travel and accommodation if needed.</p></section>
+
+<section class="panel"><div class="row"><h2>Matchday readiness</h2><span class="pill" id="checkPill">0 of 6</span></div>
+<p class="section-hint">Tick these off as you prepare. Your progress is saved automatically.</p><div id="checklist">
+<label class="check"><input type="checkbox" data-task="membership"> Check membership and sale eligibility</label>
+<label class="check"><input type="checkbox" data-task="account"> Sign in to the official ticket account</label>
+<label class="check"><input type="checkbox" data-task="ticket"> Confirm ticket details and seat</label>
+<label class="check"><input type="checkbox" data-task="travel"> Plan travel to Anfield</label>
+<label class="check"><input type="checkbox" data-task="entry"> Check current stadium entry guidance</label>
+<label class="check"><input type="checkbox" data-task="phone"> Charge phone and prepare required ID</label>
+</div><div class="two-buttons"><button class="secondary" id="resetTasks" type="button">Reset checklist</button><button class="ghost" id="addCalendarAll" type="button">Export next plan</button></div></section>
+
+<section class="panel"><h2>Matchday notes</h2><label for="notes">Keep useful notes on this device</label><textarea id="notes" maxlength="3000" placeholder="Travel route, meeting point, things to remember…"></textarea><p class="note" id="notesStatus">Notes save automatically on this device.</p></section>
+
+<section class="panel"><h2>Backup & restore</h2><p class="section-hint">Export your plans, budget, checklist and notes so you can restore them later.</p><div class="two-buttons"><button id="exportBackup" type="button">Download backup</button><button class="secondary" id="importButton" type="button">Restore backup</button></div><input id="importFile" type="file" accept="application/json,.json" class="hidden"><p class="note">Your data stays in this browser unless you export it. Clearing browser data may erase it.</p></section>
+
+<section class="panel"><h2>Ticket safety</h2><div class="pills"><span class="pill good">Official links only</span><span class="pill warn">No live inventory</span><span class="pill">No queue bypass</span></div><p class="note">Avoid unofficial sellers, suspicious links and anyone promising guaranteed tickets. Never share passwords or one-time security codes. This independent fan-made tool is not affiliated with Liverpool FC.</p></section>
+<footer>RED TICKET PRO · Independent fan-made helper · Verify all sale information with Liverpool FC.<br>Local planning tools only. No live ticket feed, automated purchasing, account access or guaranteed availability.</footer>
 </main>
 <script>
-const KEY='red-ticket-pro-reminders-v1';
-const form=document.getElementById('reminderForm'),list=document.getElementById('reminders');
-const status=document.getElementById('status'),fixture=document.getElementById('fixture'),nextUp=document.getElementById('nextUp'),searchReminders=document.getElementById('searchReminders');
-function read(key){try{return localStorage.getItem(key)}catch{return null}}
-function write(key,value){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);return true}catch{return false}}
-let reminders=[];try{const saved=JSON.parse(read(KEY)||'[]');if(Array.isArray(saved))reminders=saved.filter(r=>r&&typeof r.name==='string'&&typeof r.date==='string')}catch{}
-function save(){status.textContent=write(KEY,JSON.stringify(reminders))?'':'Your browser blocked saving. Changes will be lost when you close this page.';render()}
-const isPast=item=>new Date(item.date)<new Date();
-function countdown(d){const day=x=>Date.UTC(x.getFullYear(),x.getMonth(),x.getDate()),n=Math.round((day(new Date(d))-day(new Date()))/864e5);return n===0?'Today':n===1?'Tomorrow':'In '+n+' days'}
-function icsText(t){return t.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
-function fold(line){let out='',size=0;for(const c of line){const n=new TextEncoder().encode(c).length;if(size+n>74){out+='\r\n ';size=1}out+=c;size+=n}return out}
-function stamp(d){return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
-function addToCalendar(item){const start=new Date(item.date),end=new Date(start.getTime()+2*60*60*1000);
-const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RED TICKET PRO//EN','BEGIN:VEVENT','UID:'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@red-ticket-pro','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),'SUMMARY:'+icsText(item.name),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(item.name),'TRIGGER:-P1D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(item.name),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
-const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='reminder.ics';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-function button(text,action){const b=document.createElement('button');b.className='remove';b.type='button';b.textContent=text;b.addEventListener('click',action);return b}
-function render(){list.innerHTML='';const upcoming=reminders.filter(r=>!isPast(r)).sort((a,b)=>a.date.localeCompare(b.date));if(!upcoming.length){nextUp.textContent=reminders.length?'No upcoming reminders. Add your next fixture below.':'Add a reminder and I’ll keep your next event at the top.'}else{const item=upcoming[0],when=new Date(item.date),ms=when-new Date(),days=Math.floor(ms/864e5),hours=Math.floor(ms%864e5/36e5);nextUp.textContent=item.name+' · '+(days?days+' day'+(days===1?'':'s')+' to go':hours?hours+' hour'+(hours===1?'':'s')+' to go':'Less than an hour to go')+' · '+when.toLocaleString([],{dateStyle:'medium',timeStyle:'short'});}
-if(!reminders.length){list.innerHTML='<p class="empty">No reminders saved yet.</p>';return}
-const query=(searchReminders.value||'').trim().toLowerCase();const visible=reminders.filter(r=>r.name.toLowerCase().includes(query));if(!visible.length){list.innerHTML='<p class="empty">No reminders match that search.</p>';return}
-visible.sort((a,b)=>isPast(a)-isPast(b)||a.date.localeCompare(b.date)).forEach(item=>{const past=isPast(item),row=document.createElement('div');row.className=past?'match past':'match';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name;const date=document.createElement('small');date.textContent=(past?'Past':countdown(item.date))+' · '+new Date(item.date).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});info.append(title,date);const actions=document.createElement('div');actions.className='actions';if(!past)actions.append(button('Add to calendar',()=>addToCalendar(item)));actions.append(button('Delete',()=>{reminders.splice(reminders.indexOf(item),1);save()}));row.append(info,actions);list.append(row)})}
-searchReminders.addEventListener('input',render);
-fixture.addEventListener('input',()=>fixture.setCustomValidity(''));
-form.addEventListener('submit',e=>{e.preventDefault();const name=fixture.value.trim(),date=document.getElementById('date').value;if(!name){fixture.setCustomValidity('Enter a fixture or reminder name.');fixture.reportValidity();return}if(!date)return;reminders.push({name,date});form.reset();save()});
-document.querySelectorAll('#checks input').forEach((box,i)=>{box.checked=read('red-ticket-check-'+i)==='1';box.addEventListener('change',()=>write('red-ticket-check-'+i,box.checked?'1':'0'))});
-document.getElementById('resetChecks').addEventListener('click',()=>{document.querySelectorAll('#checks input').forEach((box,i)=>{box.checked=false;write('red-ticket-check-'+i,null)})});
+const $=id=>document.getElementById(id);
+const STORE='red-ticket-pro-v3';
+const defaults={plans:[],budgetLimit:'',budgetSpent:'',tasks:{},notes:''};
+let data=load();
+function load(){try{const v=JSON.parse(localStorage.getItem(STORE)||'null');return v&&typeof v==='object'?{...defaults,...v,tasks:v.tasks||{},plans:Array.isArray(v.plans)?v.plans:[]}:structuredClone(defaults)}catch{return {...defaults}}}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(data));return true}catch{$('notesStatus').textContent='Storage is full or unavailable. Export a backup to keep your data.';return false}}
+function safeText(s){return String(s??'')}
+function dateOf(s){const d=new Date(s);return Number.isNaN(d.getTime())?null:d}
+function fmt(d){return d.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}
+function countdown(d){const ms=d-Date.now();if(ms<=0)return 'Due now / passed';const days=Math.floor(ms/86400000),hours=Math.floor(ms%86400000/3600000),mins=Math.floor(ms%3600000/60000);if(days>0)return 'In '+days+' day'+(days===1?'':'s');if(hours>0)return 'In '+hours+'h '+mins+'m';return 'In '+mins+' minutes'}
+function makeButton(label,cls,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls||'secondary';b.addEventListener('click',fn);return b}
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function icsEscape(s){return safeText(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsDate(d){return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
+function exportPlan(p){const start=dateOf(p.date);if(!start)return;const end=new Date(start.getTime()+2*3600000);const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RED TICKET PRO//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+p.id+'@red-ticket-pro','DTSTAMP:'+icsDate(new Date()),'DTSTART:'+icsDate(start),'DTEND:'+icsDate(end),'SUMMARY:'+icsEscape(p.name),'DESCRIPTION:'+icsEscape((p.type||'Plan')+' — '+(p.notes||'RED TICKET PRO reminder')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(p.name),'TRIGGER:-P1D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(p.name),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'];download('red-ticket-pro-reminder.ics',lines.join('\r\n')+'\r\n','text/calendar;charset=utf-8')}
+function renderPlans(){const list=$('planList');list.innerHTML='';const q=$('planSearch').value.trim().toLowerCase(),filter=$('planFilter').value;let plans=[...data.plans].filter(p=>p&&p.name&&dateOf(p.date)).sort((a,b)=>a.date.localeCompare(b.date));plans=plans.filter(p=>{const past=dateOf(p.date)<new Date();const matches=p.name.toLowerCase().includes(q)||(p.notes||'').toLowerCase().includes(q);return matches&&(filter==='all'||filter==='upcoming'&&!past||filter==='past'&&past||p.type===filter)});if(!plans.length){list.innerHTML='<p class="empty">No plans found. Add your next match or sale date above.</p>';return}
+plans.forEach(p=>{const d=dateOf(p.date),past=d<new Date(),item=document.createElement('div');item.className='item';const top=document.createElement('div');top.className='row wrap';const title=document.createElement('div');title.className='item-title';title.textContent=p.name;const pill=document.createElement('span');pill.className='pill '+(past?'':'good');pill.textContent=p.type||'Other';top.append(title,pill);const meta=document.createElement('small');meta.textContent=fmt(d)+' · '+(past?'Past':countdown(d));item.append(top,meta);if(p.notes){const n=document.createElement('small');n.textContent=p.notes;item.append(n)}const actions=document.createElement('div');actions.className='item-actions';actions.append(makeButton('Add to calendar','secondary',()=>exportPlan(p)),makeButton('Delete','danger',()=>{if(confirm('Delete this saved plan?')){data.plans=data.plans.filter(x=>x.id!==p.id);persist();render()}}));item.append(actions);list.append(item)})}
+function renderBudget(){const limit=Math.max(0,Number(data.budgetLimit)||0),spent=Math.max(0,Number(data.budgetSpent)||0),left=limit-spent; if(!limit){$('budgetMessage').textContent='Set a budget to begin.';$('budgetPercent').textContent='—';$('budgetBar').style.width='0%';$('budgetHint').textContent='Remember to include travel and accommodation if needed.';$('budgetLeft').textContent='€—';return}
+const pct=Math.min(100,spent/limit*100);$('budgetMessage').textContent=left>=0?'€'+left.toFixed(2)+' remaining':'€'+Math.abs(left).toFixed(2)+' over budget';$('budgetPercent').textContent=Math.round(pct)+'% used';$('budgetBar').style.width=pct+'%';$('budgetHint').textContent=left>=0?'Keep your total within your personal limit.':'You have exceeded your budget. Review your planned spending.';$('budgetLeft').textContent=(left<0?'-':'')+'€'+Math.abs(left).toFixed(0)}
+function renderReadiness(){const boxes=[...document.querySelectorAll('[data-task]')],done=boxes.filter(b=>b.checked).length,pct=Math.round(done/boxes.length*100);$('tasksDone').textContent=done+'/'+boxes.length;$('checkPill').textContent=done+' of '+boxes.length+' complete';$('readinessTag').textContent=pct+'% ready';$('readinessBar').style.width=pct+'%';$('readinessBar').parentElement.setAttribute('aria-label','Readiness '+pct+' percent');}
+function renderHero(){const upcoming=data.plans.filter(p=>dateOf(p.date)&&dateOf(p.date)>=new Date()).sort((a,b)=>a.date.localeCompare(b.date));$('upcomingCount').textContent=upcoming.length;if(!upcoming.length){$('heroTitle').textContent='Your next matchday starts here';$('heroSub').textContent='Add a fixture or ticket-sale date to start your countdown.';return}const p=upcoming[0],d=dateOf(p.date);$('heroTitle').textContent=p.name;$('heroSub').textContent=(p.type||'Plan')+' · '+countdown(d)+' · '+fmt(d)}
+function render(){renderPlans();renderBudget();renderReadiness();renderHero()}
+$('planForm').addEventListener('submit',e=>{e.preventDefault();const name=$('planName').value.trim(),date=$('planDate').value;if(!name||!date||!dateOf(date))return;data.plans.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name,type:$('planType').value,date:new Date(date).toISOString(),notes:$('planNotes').value.trim()});$('planForm').reset();persist();render()});
+$('planSearch').addEventListener('input',renderPlans);$('planFilter').addEventListener('change',renderPlans);
+['budgetLimit','budgetSpent'].forEach(id=>$(id).addEventListener('change',()=>{data[id]=$(id).value;persist();renderBudget()}));
+document.querySelectorAll('[data-task]').forEach(b=>{b.checked=!!data.tasks[b.dataset.task];b.addEventListener('change',()=>{data.tasks[b.dataset.task]=b.checked;persist();renderReadiness()})});
+$('resetTasks').addEventListener('click',()=>{if(!confirm('Reset all matchday checklist tasks?'))return;data.tasks={};document.querySelectorAll('[data-task]').forEach(b=>b.checked=false);persist();renderReadiness()});
+$('addCalendarAll').addEventListener('click',()=>{const p=data.plans.filter(p=>dateOf(p.date)&&dateOf(p.date)>=new Date()).sort((a,b)=>a.date.localeCompare(b.date))[0];if(p)exportPlan(p);else alert('Add an upcoming plan first.')});
+$('notes').value=data.notes||'';$('notes').addEventListener('input',()=>{data.notes=$('notes').value;persist();$('notesStatus').textContent='Saved on this device.'});
+$('exportBackup').addEventListener('click',()=>download('red-ticket-pro-backup.json',JSON.stringify(data,null,2),'application/json'));
+$('importButton').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||!Array.isArray(v.plans)||typeof v.tasks!=='object')throw new Error('Invalid backup');if(!confirm('Replace the current planner with this backup?'))return;data={...defaults,...v};persist();$('notes').value=data.notes||'';document.querySelectorAll('[data-task]').forEach(b=>b.checked=!!data.tasks[b.dataset.task]);$('budgetLimit').value=data.budgetLimit||'';$('budgetSpent').value=data.budgetSpent||'';render();alert('Backup restored.')}catch{alert('Could not restore that file. Please choose a RED TICKET PRO backup.')}finally{e.target.value=''}});
+function network(){const online=navigator.onLine;$('networkStatus').textContent=online?'Online':'Offline mode';$('networkDot').classList.toggle('off',!online)}window.addEventListener('online',network);window.addEventListener('offline',network);network();
+$('todayLabel').textContent=new Date().toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
-</script></body></html>
+</script>
+</body></html>
