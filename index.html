@@ -16,8 +16,9 @@ h2{font-size:19px;margin:0 0 12px}.links{display:grid;grid-template-columns:1fr 
 a.btn,button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--red);color:white;border:0;border-radius:12px;padding:13px 15px;font-weight:700;font-size:15px;min-height:48px;cursor:pointer}
 a.secondary{background:#30303a;border:1px solid #484853}
 label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input{width:100%;padding:13px;border-radius:10px;border:1px solid #4a4a55;background:#111116;color:#fff;font:inherit}
-form button{width:100%;margin-top:14px}.match{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.match:last-child{border:0}.match small{display:block;color:var(--muted)}.remove{background:#363640;padding:8px 11px;min-height:36px}
-.check{display:flex;align-items:center;gap:10px;padding:8px 0}.check input{width:19px;height:19px;accent-color:var(--red)}
+form button{width:100%;margin-top:14px}.match{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.match:last-child{border:0}.match small{display:block;color:var(--muted)}.remove{background:#363640;padding:8px 11px;min-height:44px}
+.actions{display:flex;gap:8px;flex-shrink:0}.match>div:first-child{min-width:0;overflow-wrap:anywhere}.past strong{color:var(--muted)}
+.check{display:flex;align-items:center;gap:10px;margin:0;padding:8px 0;color:#fff;font-size:16px}.check input{flex-shrink:0;width:19px;height:19px;accent-color:var(--red)}
 .note{color:var(--muted);font-size:13px}.empty{color:var(--muted);font-size:14px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 8px}
 @media(max-width:420px){.links{grid-template-columns:1fr}main{padding-left:14px;padding-right:14px}}
@@ -32,7 +33,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 8px}
 <section class="panel"><h2>Match reminders</h2><form id="reminderForm">
 <label for="fixture">Fixture / reminder</label><input id="fixture" maxlength="90" placeholder="e.g. Liverpool v Everton" required>
 <label for="date">Date and time</label><input id="date" type="datetime-local" required>
-<button type="submit">Save reminder</button></form><div id="reminders" aria-live="polite"></div></section>
+<button type="submit">Save reminder</button></form><p class="note">For an alert, tap "Add to calendar" and save the event.</p><p class="note" id="status" role="status"></p><div id="reminders" aria-live="polite"></div></section>
 <section class="panel"><h2>Matchday checklist</h2><div id="checks">
 <label class="check"><input type="checkbox"> Check official ticket account and eligibility</label>
 <label class="check"><input type="checkbox"> Confirm ticket details and seat</label>
@@ -45,12 +46,24 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 8px}
 <script>
 const KEY='red-ticket-pro-reminders-v1';
 const form=document.getElementById('reminderForm'),list=document.getElementById('reminders');
-let reminders=[];try{reminders=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{}
-function save(){localStorage.setItem(KEY,JSON.stringify(reminders));render()}
+const status=document.getElementById('status'),fixture=document.getElementById('fixture');
+function read(key){try{return localStorage.getItem(key)}catch{return null}}
+function write(key,value){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);return true}catch{return false}}
+let reminders=[];try{const saved=JSON.parse(read(KEY)||'[]');if(Array.isArray(saved))reminders=saved.filter(r=>r&&typeof r.name==='string'&&typeof r.date==='string')}catch{}
+function save(){status.textContent=write(KEY,JSON.stringify(reminders))?'':'Your browser blocked saving. Changes will be lost when you close this page.';render()}
+const isPast=item=>new Date(item.date)<new Date();
+function icsText(t){return t.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function fold(line){let out='',size=0;for(const c of line){const n=new TextEncoder().encode(c).length;if(size+n>74){out+='\r\n ';size=1}out+=c;size+=n}return out}
+function stamp(d){return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
+function addToCalendar(item){const start=new Date(item.date),end=new Date(start.getTime()+2*60*60*1000);
+const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RED TICKET PRO//EN','BEGIN:VEVENT','UID:'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@red-ticket-pro','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),'SUMMARY:'+icsText(item.name),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(item.name),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='reminder.ics';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+function button(text,action){const b=document.createElement('button');b.className='remove';b.type='button';b.textContent=text;b.addEventListener('click',action);return b}
 function render(){list.innerHTML='';if(!reminders.length){list.innerHTML='<p class="empty">No reminders saved yet.</p>';return}
-reminders.sort((a,b)=>a.date.localeCompare(b.date)).forEach((item,index)=>{const row=document.createElement('div');row.className='match';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name;const date=document.createElement('small');date.textContent=new Date(item.date).toLocaleString();info.append(title,date);const del=document.createElement('button');del.className='remove';del.type='button';del.textContent='Delete';del.addEventListener('click',()=>{reminders.splice(index,1);save()});row.append(info,del);list.append(row)})}
-form.addEventListener('submit',e=>{e.preventDefault();const name=document.getElementById('fixture').value.trim(),date=document.getElementById('date').value;if(!name||!date)return;reminders.push({name,date});save();form.reset()});
-document.querySelectorAll('#checks input').forEach((box,i)=>{box.checked=localStorage.getItem('red-ticket-check-'+i)==='1';box.addEventListener('change',()=>localStorage.setItem('red-ticket-check-'+i,box.checked?'1':'0'))});
-document.getElementById('resetChecks').addEventListener('click',()=>{document.querySelectorAll('#checks input').forEach((box,i)=>{box.checked=false;localStorage.removeItem('red-ticket-check-'+i)})});
+reminders.sort((a,b)=>isPast(a)-isPast(b)||a.date.localeCompare(b.date)).forEach(item=>{const past=isPast(item),row=document.createElement('div');row.className=past?'match past':'match';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name;const date=document.createElement('small');date.textContent=(past?'Past · ':'')+new Date(item.date).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});info.append(title,date);const actions=document.createElement('div');actions.className='actions';if(!past)actions.append(button('Add to calendar',()=>addToCalendar(item)));actions.append(button('Delete',()=>{reminders.splice(reminders.indexOf(item),1);save()}));row.append(info,actions);list.append(row)})}
+fixture.addEventListener('input',()=>fixture.setCustomValidity(''));
+form.addEventListener('submit',e=>{e.preventDefault();const name=fixture.value.trim(),date=document.getElementById('date').value;if(!name){fixture.setCustomValidity('Enter a fixture or reminder name.');fixture.reportValidity();return}if(!date)return;reminders.push({name,date});form.reset();save()});
+document.querySelectorAll('#checks input').forEach((box,i)=>{box.checked=read('red-ticket-check-'+i)==='1';box.addEventListener('change',()=>write('red-ticket-check-'+i,box.checked?'1':'0'))});
+document.getElementById('resetChecks').addEventListener('click',()=>{document.querySelectorAll('#checks input').forEach((box,i)=>{box.checked=false;write('red-ticket-check-'+i,null)})});
 render();
 </script></body></html>
