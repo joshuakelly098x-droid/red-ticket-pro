@@ -70,6 +70,27 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 label input[type=checkbox]:not(.check input){width:20px;min-height:20px;accent-color:var(--red);vertical-align:middle}
 #upcomingFixtures .pill,#upcomingFixtures .section-hint{display:none}
 #fixtureFeed .item-actions{display:grid;grid-template-columns:1fr 1fr}
+
+/* Polish */
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+.sub{display:none}header{row-gap:0}.crest{grid-row:auto;width:42px;height:42px;border-radius:12px}h1{font-size:18px;letter-spacing:1.5px}
+.topline{grid-column:auto;margin:0;justify-content:flex-end;font-size:11px;position:absolute;right:16px;top:calc(34px + env(safe-area-inset-top))}
+#networkStatus,#networkStatus+span{display:none}
+main{position:relative}
+.panel{border-color:#24242c}
+h2{font-size:20px;font-weight:800}
+.item-title{font-weight:800}
+.item small{font-size:13px;line-height:1.45}
+.row .pill{display:none}
+#upcomingFixtures .row.wrap:nth-of-type(2),#upcomingFixtures>.note{display:none}
+#fixtureFeed .item-actions .btn,#fixtureFeed .item-actions button{width:100%;min-height:42px}
+#fixtureFeed .fx-result button{background:transparent;border:1px solid var(--line)}
+#fixtureFeed .fx-status{display:inline-block!important;background:#2c2c36;border-radius:8px;padding:5px 10px;font-size:12px!important}
+#sales .item a[href]:not(.btn){display:block;text-align:center;text-decoration:none;background:var(--red);border-radius:12px;padding:12px;font-weight:750;font-size:14px;margin-top:12px}
+#sales .item-actions button{width:100%}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.panel label{font-size:12px;font-weight:650}
+footer{opacity:.7}
 </style>
 </head>
 <body><main>
@@ -139,7 +160,7 @@ async function loadFixtures(){
    const item=document.createElement('div');item.className='item';
    const title=document.createElement('div');title.className='item-title';title.textContent=m.name||'Liverpool fixture';
    const when=new Date(m.date);
-   const meta=document.createElement('small');meta.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(when)+' · '+countdown(when);
+   const meta=document.createElement('small');meta.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(when)+' · '+countdown(when);
    const details=document.createElement('small');details.textContent=[m.competition,m.venue].filter(Boolean).join(' · ')||'Liverpool FC first team';
    const actions=document.createElement('div');actions.className='item-actions';
    const ticket=document.createElement('a');ticket.className='btn';ticket.href=matchTicketUrl(m)||m.ticketUrl||'https://www.liverpoolfc.com/tickets';ticket.dataset.kickoff=m.date;ticket.target='_blank';ticket.rel='noopener';ticket.textContent='Official ticket information';
@@ -256,12 +277,12 @@ const auto=autoNote(url);let text=(auto?auto.startsWith('⛔'):rule?.status==='n
 const line=document.createElement('small');line.className='fx-status';line.style.display='block';line.style.fontWeight='700';line.textContent=[plain(text),plain(staleText(slugOf(url)))].filter(Boolean).join(' · ');item.insertBefore(line,item.querySelector('.item-actions'))});
 let more=$('moreFixtures');if(!more){more=makeButton('','secondary',()=>{showEveryFixture=!showEveryFixture;decorateFixtures()});more.id='moreFixtures';box.after(more)}
 more.textContent=showEveryFixture?'Show next 5 only':'Show all '+items.length+' fixtures';more.classList.toggle('hidden',items.length<=5)}
-function profilePanel(){const panel=document.createElement('section');panel.className='panel';const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent='My membership and credits';sum.style.fontWeight='700';d.append(sum);
+function profilePanel(){const panel=document.createElement('section');panel.className='panel';const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent='My membership and credits';d.open=!profile.type;sum.style.fontWeight='700';d.append(sum);
 const save=()=>{try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}catch{}renderSales()};
-const field=(label,el)=>{const l=document.createElement('label');l.style.display='block';l.style.marginTop='10px';l.append(label+' ',el);d.append(l)};
+let grid=null;const field=(label,el)=>{const l=document.createElement('label');l.style.display='block';l.style.marginTop='10px';l.append(label+' ',el);(el.type==='number'?grid||(grid=d.appendChild(Object.assign(document.createElement('div'),{className:'form-grid'}))):d).append(l)};
 const note=document.createElement('small');note.style.display='block';note.textContent='Saved on this phone only. Tick what applies, and leave a credit box empty if you are not sure. For phone alerts, tap Copy below and save it in GitHub as a secret named MEMBERSHIP.';d.append(note);
 const type=document.createElement('select');[['','Choose…'],['member','All Red member'],['season','Season ticket holder'],['none','Neither']].forEach(([v,x])=>type.add(new Option(x,v)));type.value=profile.type;type.onchange=()=>{profile.type=type.value;save()};field('I am:',type);
-['League','League Cup','FA Cup','European'].forEach(comp=>['home','away'].forEach(v=>{const key=comp+' '+v,n=document.createElement('input');n.type='number';n.min='0';n.inputMode='numeric';n.style.width='5em';n.value=profile.credits[key]??'';n.oninput=()=>{profile.credits[key]=n.value;save()};field(key+' credits',n)}));
+['League','League Cup','FA Cup','European'].forEach(comp=>['home','away'].forEach(v=>{const key=comp+' '+v,n=document.createElement('input');n.type='number';n.min='0';n.inputMode='numeric';n.placeholder='–';n.value=profile.credits[key]??'';n.oninput=()=>{profile.credits[key]=n.value;save()};field(key+' credits',n)}));
 [['wheel','I need a wheelchair bay'],['priority','I am a Priority Right Holder'],['young','I am aged 17–24'],['local','I have an L postcode']].forEach(([k,x])=>{const c=document.createElement('input');c.type='checkbox';c.checked=!!profile[k];c.onchange=()=>{profile[k]=c.checked;save()};field(x,c)});
 const copy=makeButton('Copy for phone alerts','secondary',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(profile));copy.textContent='Copied'}catch{prompt('Copy this',JSON.stringify(profile))}});copy.style.marginTop='12px';d.append(copy);
 panel.append(d);$('nextPanel').after(panel)}
