@@ -209,6 +209,53 @@ def health(problem):
         for issue in open_ones:
             api("PATCH", f"/issues/{issue['number']}", {"state": "closed"})
 
+APP = "https://joshuakelly098x-droid.github.io/red-ticket-pro/"
+
+def week_lines(issues, rules, start, now):
+    """What to do in the seven days from `start`, from the saved alerts, so a page that failed today still counts."""
+    end, found = start + dt.timedelta(days=7), set()
+    for issue in issues:
+        body = issue.get("body") or ""
+        link = re.search(r"/tickets/(?:match|tickets-availability)/([a-z0-9-]+)", body)
+        if issue.get("state") != "open" or not link or "women" in link.group(1):
+            continue
+        rule = rules.get(link.group(1), {})
+        if rule.get("status") == "no":
+            continue
+        name = rule.get("name") or name_of(link.group(0))
+        note = {"yes": "", "maybe": " (only if you registered)"}.get(rule.get("status"), " (check you can apply)")
+        entries = [(d, "Registration opens" if k == "register" else "Sale opens" if k == "sale" else "Ticket date")
+                   for d, k in re.findall(r"^- (\d{4}-\d\d-\d\d \d\d:\d\d) (\w+)", body, re.M)
+                   if d not in rule.get("skip", []) and d not in rule.get("optional", [])]
+        if rule.get("closes"):
+            entries.append((rule["closes"], "Registration CLOSES"))
+        for date, what in entries:
+            when = dt.datetime.strptime(date, "%Y-%m-%d %H:%M")
+            if max(start, now) <= when < end:
+                found.add((when, f"{when:%a %d %b %H:%M} {what}: {name}{note}"))
+    return [line for _, line in sorted(found)]
+
+def weekly_summary(rules, now):
+    """One message for Monday 07:00 UK. Handed to ntfy up to a day early, so a late run doesn't delay it."""
+    monday = now.date() + dt.timedelta(days=(7 - now.weekday()) % 7)
+    send = dt.datetime.combine(monday, dt.time(7))
+    if send - now > dt.timedelta(hours=24):
+        return
+    marker = f"<!-- week: {monday} -->"
+    saved = api("GET", "/issues?state=all&labels=weekly-summary")
+    if saved and marker in (saved[0].get("body") or ""):
+        return
+    lines = week_lines(all_issues(), rules, dt.datetime.combine(monday, dt.time()), now)
+    at = None
+    if send - now > dt.timedelta(minutes=1):
+        at = int(send.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
+    if not notify("Your ticket week", "\n".join(lines) or "No ticket dates for you this week.", APP, at):
+        return
+    if saved:
+        api("PATCH", f"/issues/{saved[0]['number']}", {"body": marker})
+    else:
+        api("POST", "/issues", {"title": "Weekly ticket summary", "body": marker, "labels": ["weekly-summary"]})
+
 def has_upcoming_alert(dates, allreg):
     """True only when a fixture has at least one upcoming date to alert on."""
     return bool(dates or allreg)
@@ -317,6 +364,7 @@ def main():
                 api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} updated dates: {', '.join(dates)}\n\n{SITE}{path}"})
         else:
             api("POST", "/issues", {"title": title, "body": body, "labels": ["ticket-alert"]})
+    weekly_summary(rules, now)
     if os.environ.get("CONDITIONS_FILE"):
         save_conditions(os.environ["CONDITIONS_FILE"], conditions, paths)
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
