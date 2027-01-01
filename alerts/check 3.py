@@ -142,6 +142,10 @@ def health(problem):
         for issue in open_ones:
             api("PATCH", f"/issues/{issue['number']}", {"state": "closed"})
 
+def has_upcoming_alert(dates, allreg):
+    """True only when a fixture has at least one upcoming date to alert on."""
+    return bool(dates or allreg)
+
 def all_issues():
     page = 1
     while True:
@@ -175,11 +179,20 @@ def main():
             failed += 1
             continue
         print(path, dates)
+        # Ignore historical registration timestamps: only future dates keep an alert open.
+        if allreg and dt.datetime.strptime(allreg, "%Y-%m-%d %H:%M") < now:
+            allreg = ""
         seen = seen or bool(dates or allreg)
-        if not dates and not allreg:
-            continue
         title = "Ticket sale dates: " + name_of(path)
         old = issues.get(title)
+        if not has_upcoming_alert(dates, allreg):
+            # Empty pages mean this fixture has no upcoming ticket dates. Close the
+            # old issue so it no longer appears as an active alert; a later date
+            # will reopen the same issue when it is detected again.
+            if old and old.get("state") == "open":
+                api("PATCH", f"/issues/{old['number']}", {"state": "closed", "body": (old.get("body") or "") + "\n<!-- autoclosed -->"})
+                print(f"Closed stale empty alert #{old['number']}")
+            continue
         text = (old or {}).get("body") or ""
         listed = set(re.findall(r"^- (\d{4}-\d\d-\d\d \d\d:\d\d \w+)", text, re.M))
         marker = re.search(r"<!-- pushed: (.*?) -->", text)
@@ -213,7 +226,7 @@ def main():
             closing = closes
         if (not pending and not new and listed == set(dates) and allreg == old_allreg
                 and sent_listed == old_listed and sent_open == old_open
-                and day == old_day and closing == old_closing):
+                and day == old_day and closing == old_closing and "<!-- autoclosed -->" not in text):
             continue
         names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
         summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)

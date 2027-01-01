@@ -1,10 +1,12 @@
-const CACHE='red-ticket-pro-v4';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-512.png'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
+const CACHE='red-ticket-pro-v5';
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const OPTIONAL=['./icon-180.png','./icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS).then(()=>Promise.allSettled(OPTIONAL.map(url=>cache.add(url))))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   const req=event.request;
   if(req.method!=='GET'||new URL(req.url).origin!==location.origin)return;
+  if(new URL(req.url).pathname.startsWith('/api/'))return; // live data: never cache
   if(req.mode==='navigate'){
     event.respondWith(fetch(req).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put('./index.html',copy));}
