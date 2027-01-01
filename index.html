@@ -138,8 +138,10 @@ const nextRegs=issues.flatMap(i=>{const m=(i.body||'').match(/<!-- allreg: (\d{4
 const nextSales=issues.flatMap(i=>{const url=((i.body||'').match(/https:\/\/www\.liverpoolfc\.com\/tickets\/\S+/)||['https://www.liverpoolfc.com/tickets'])[0];return [...(i.body||'').matchAll(/^- (\d{4}-\d\d-\d\d \d\d:\d\d)(?: (\w+))?/gm)].map(m=>({id:i.number,title:i.title,name:fixtureName(i.title),url,when:ukDate(m[1]),kind:m[2]||'date',label:{register:'Registration opens',sale:'Sale opens'}[m[2]]||'Ticket date (check type)'}))});
 regs=nextRegs;sales=nextSales;lastLoaded=at;renderRegs();renderSales()}
 const ISSUE_STORE='red-ticket-pro-issues';
-async function loadSales(){try{const res=await fetch('https://api.github.com/repos/joshuakelly098x-droid/red-ticket-pro/issues?state=all&labels=ticket-alert&per_page=100&sort=updated');if(!res.ok)throw new Error(res.status);
-const issues=(await res.json()).filter(i=>i.user&&i.user.login==='github-actions[bot]').map(i=>({number:i.number,title:i.title,body:i.body}));
+async function fetchIssues(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/alerts.json?t='+Date.now(),{cache:'no-store'});if(r.ok)return await r.json()}catch{}
+const res=await fetch('https://api.github.com/repos/joshuakelly098x-droid/red-ticket-pro/issues?state=all&labels=ticket-alert&per_page=100&sort=updated');if(!res.ok)throw new Error(res.status);
+return (await res.json()).filter(i=>i.user&&i.user.login==='github-actions[bot]').map(i=>({number:i.number,title:i.title,body:i.body}))}
+async function loadSales(){try{const issues=await fetchIssues();
 showIssues(issues,new Date());loadNotes('');
 try{localStorage.setItem(ISSUE_STORE,JSON.stringify({at:lastLoaded,issues}))}catch{}}
 catch{if(lastLoaded){loadNotes('Couldn\'t refresh. Showing dates loaded '+fmt(lastLoaded)+'. Check the official site too.');renderRegs();renderSales();return}
