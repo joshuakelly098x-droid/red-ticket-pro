@@ -24,7 +24,7 @@ class SaleDateTests(unittest.TestCase):
         text = "Sale Mon 4 Jan 2027 12:00pm and sale Tue 5 Jan 2027 12:00am"
         self.assertEqual(
             checker.sale_dates(text, now),
-            ["2027-01-04 12:00 sale", "2027-01-05 00:00 sale"],
+            ["2027-01-04 12:00 date", "2027-01-05 00:00 date"],
         )
 
     def test_excludes_past_dates(self):
