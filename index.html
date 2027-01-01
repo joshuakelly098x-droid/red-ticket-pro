@@ -109,7 +109,7 @@ footer{opacity:.7}
 <div id="fixtureFeed" aria-live="polite"><p class="empty">Loading official fixtures…</p></div>
 <p class="note">Ticket sale windows, eligibility and seat availability are not guaranteed by a fixture listing. Use each official ticket link for the latest match-specific sale information. This app does not purchase tickets or monitor individual seats.</p></section>
 
-<section class="panel"><h2>Test everything</h2><p class="section-hint">Checks the app's data, the hourly checker and your membership settings.</p><button type="button" id="runTests">Run test</button><div id="testResults" aria-live="polite"></div><p class="note">To test phone alerts too, open the checker below and tap Run workflow. A test message should reach your phone within a few minutes.</p><a class="btn secondary" href="https://github.com/joshuakelly098x-droid/red-ticket-pro/actions/workflows/ticket-alerts.yml" target="_blank" rel="noopener">Test phone alerts</a></section>
+<section class="panel"><h2>Test everything</h2><p class="section-hint">Checks the app's data, the hourly checker and your membership settings.</p><button type="button" id="runTests">Run test</button><div id="testResults" aria-live="polite"></div><h3 style="margin-top:18px">Phone alerts</h3><div class="two-buttons"><button type="button" id="testAlert">Send test alert</button><button type="button" class="secondary" id="changeTopic">Change topic</button></div><p class="note" id="alertResult" role="status">The first time, paste the topic name shown at the top of your ntfy app. It is saved on this phone only.</p><p class="note">This tests your phone. To also test the copy of the topic saved in GitHub, <a href="https://github.com/joshuakelly098x-droid/red-ticket-pro/actions/workflows/ticket-alerts.yml" target="_blank" rel="noopener" style="color:#ff9aa0">open the checker</a> and tap Run workflow.</p></section>
 
 <section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
@@ -331,6 +331,15 @@ const bad=results.filter(r=>r[1]!=='✅').length;line('h3',bad?bad+' thing(s) to
 results.forEach(([name,icon,text])=>{const row=line('div',icon+' '+name+': '+text);row.className='item'});
 button.disabled=false;button.textContent='Run test again'}
 $('runTests').addEventListener('click',runTests);
+// --- Test phone alerts ---
+const TOPIC_KEY='red-ticket-ntfy';
+function askTopic(){const typed=prompt('Your ntfy topic name (shown at the top of the ntfy app)');if(typed===null)return null;const topic=typed.trim().replace(/^(https?:\/\/)?ntfy\.sh\//i,'');if(!/^[-_A-Za-z0-9]{1,64}$/.test(topic)){$('alertResult').textContent='⚠️ That doesn\'t look like a topic name. Use the full name, with no spaces.';return null}try{localStorage.setItem(TOPIC_KEY,topic)}catch{}return topic}
+async function sendTestAlert(topic){if(!topic)return;const out=$('alertResult');$('testAlert').disabled=true;out.textContent='Sending…';
+try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic,title:'RED TICKET PRO test',message:'Phone alerts are working.',priority:4})});if(!r.ok)throw new Error(r.status);out.textContent='✅ Sent to '+topic+'. It should reach your phone in a few seconds. If not, check the topic matches your ntfy app.'}
+catch{out.textContent='❌ Couldn\'t send. Check your connection and try again in a minute.'}
+$('testAlert').disabled=false}
+$('testAlert').addEventListener('click',()=>{let topic=null;try{topic=localStorage.getItem(TOPIC_KEY)}catch{}sendTestAlert(topic||askTopic())});
+$('changeTopic').addEventListener('click',()=>sendTestAlert(askTopic()));
 // --- Tabs ---
 (()=>{const icon={Home:'M3 11l9-7 9 7M5 10v10h14V10',Sales:'M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4zM14 7v10',Fixtures:'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',Me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6'};
 const main=document.querySelector('main'),tabOf=el=>el===$('nextPanel')||el===ticketsPanel||el===checkedLine?'Home':el.id==='upcomingFixtures'?'Fixtures':el.querySelector('#sales,#regs')?'Sales':'Me';
