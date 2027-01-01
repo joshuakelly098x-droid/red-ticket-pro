@@ -3,6 +3,7 @@ import datetime as dt
 import importlib.util
 import pathlib
 import unittest
+from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check 3.py"
 SPEC = importlib.util.spec_from_file_location("checker_conditions", SCRIPT)
@@ -32,6 +33,24 @@ class ConditionsTest(unittest.TestCase):
 
     def test_unknown_layout_reads_nothing(self):
         self.assertEqual(checker.sale_conditions("<p>Sale Tue 5 Jan</p>", dt.datetime(2027, 1, 1)), {})
+
+
+
+
+class RetryTest(unittest.TestCase):
+    def test_failed_pages_are_tried_again(self):
+        calls = []
+
+        def get(url):
+            calls.append(url)
+            if len(calls) <= 3:
+                raise OSError("timed out")
+            return "ok"
+
+        paths = ["/a", "/b", "/c", "/d"]
+        with mock.patch.object(checker, "get", get), mock.patch.object(checker.time, "sleep"):
+            self.assertEqual(checker.fetch_pages(paths), dict.fromkeys(paths, "ok"))
+        self.assertEqual(len(calls), 7)
 
 
 if __name__ == "__main__":

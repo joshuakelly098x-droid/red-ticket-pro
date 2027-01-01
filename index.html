@@ -38,6 +38,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <body><main>
 <header><div class="crest">🔴</div><h1>RED TICKET PRO</h1><p class="sub">Liverpool ticket & matchday command centre</p><div class="topline"><span class="dot" id="networkDot"></span><span id="networkStatus">Checking connection…</span><span>·</span><span id="todayLabel"></span></div></header>
 
+<section class="panel hidden" id="nextPanel"><h2>Do this next</h2><div id="next" aria-live="polite"></div></section>
 <section class="panel"><div class="row"><h2>Next ticket sales</h2><span class="pill">Checked hourly</span></div><label class="check"><input type="checkbox" id="women"> Include women's matches</label><p class="note hidden" id="salesNote" role="status"></p><label class="check"><input type="checkbox" id="showAll"> Show sales I can't buy</label><div id="sales" aria-live="polite"><p class="empty">Loading sale dates…</p></div></section>
 
 
@@ -126,6 +127,7 @@ try{conditions=JSON.parse(localStorage.getItem('red-ticket-conditions'))||{}}cat
 async function loadConditions(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/conditions.json?t='+Date.now(),{cache:'no-store'});if(r.ok){conditions=await r.json();try{localStorage.setItem('red-ticket-conditions',JSON.stringify(conditions))}catch{}renderSales()}}catch{}}
 const ruleFor=url=>rules[url.split('/').pop()];
 const canShow=r=>$('showAll').checked||ruleFor(r.url)?.status!=='no';
+const canUse=s=>$('showAll').checked||!ruleFor(s.url)?.skip?.includes(s.key);
 const ruleText=url=>{const r=ruleFor(url);return r?{yes:'✅ You can apply. ',maybe:'⚠️ ',no:'⛔ Not for you. '}[r.status]+r.note:'Eligibility not checked yet. Read the club page.'};
 const closesAt=url=>ruleFor(url)?.closes?ukDate(ruleFor(url).closes):null;
 async function loadRules(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/rules.json?t='+Date.now(),{cache:'no-store'});if(r.ok){rules=await r.json();renderRegs();renderSales()}}catch{}}
@@ -144,7 +146,15 @@ function ukDate(text){const guess=new Date(text.replace(' ','T')+':00Z');const u
 const fixtureName=t=>t.replace('Ticket sale dates: ','').replace(/( English| Womens| 20\d{6}| 202\d ?\d\d).*$/,'');
 function saleEvent(s){const at=icsDate(s.when);return ['BEGIN:VEVENT','UID:sale-'+s.id+'-'+s.kind+'-'+at+'@red-ticket-pro','DTSTAMP:'+icsDate(new Date()),'DTSTART:'+at,'DTEND:'+icsDate(new Date(s.when.getTime()+1800000)),'SUMMARY:'+icsEscape(s.label+': '+s.name),'DESCRIPTION:'+icsEscape('Official page: '+s.url),'URL:'+s.url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket date tomorrow','TRIGGER:-P1D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket date in 15 minutes','TRIGGER:-PT15M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket date now','TRIGGER:PT0S','END:VALARM','END:VEVENT']}
 function exportSales(items){download('ticket-sales.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RED TICKET PRO//EN',...items.flatMap(saleEvent),'END:VCALENDAR'].join('\r\n')+'\r\n','text/calendar;charset=utf-8')}
-function renderSales(){if(!lastLoaded)return;const box=$('sales'),upcoming=sales.filter(s=>s.when>new Date()&&canShow(s)&&($('women').checked||!/women/i.test(s.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
+function renderNext(){if(!lastLoaded)return;const box=$('next'),now=new Date(),day=d=>d.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const steps=new Map();[...sales].sort((a,b)=>a.when-b.when).forEach(s=>{const rule=ruleFor(s.url);if(steps.has(s.url)||rule?.status==='no'||rule?.skip?.includes(s.key)||rule?.optional?.includes(s.key)||(!$('women').checked&&/women/i.test(s.title)))return;
+const closes=closesAt(s.url),done=!!data.registered?.[s.url],name=rule?.name||s.name;
+if(s.kind==='register'){if(done||(closes&&closes<=now))return;if(s.when<=now&&!closes)return;steps.set(s.url,{rule,url:s.url,when:s.when<=now?closes:s.when,text:s.when<=now?'Register now for '+name+'. Closes '+day(closes)+'.':'Register for '+name+': opens '+day(s.when)+(closes?', closes '+day(closes):'')+'.'})}
+else if(s.when>now)steps.set(s.url,{rule,url:s.url,when:s.when,text:name+': sale opens '+day(s.when)+'.'})});
+const all=[...steps.values()].sort((a,b)=>a.when-b.when),main=all.find(x=>x.rule?.status==='yes'),rest=all.filter(x=>x!==main).slice(0,3);box.innerHTML='';$('nextPanel').classList.toggle('hidden',!all.length);
+const line=(x,big)=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.style.color='#fff';a.style.display='block';a.style.marginTop='10px';if(big)a.style.fontWeight='700';const note=x.rule?.status==='maybe'?'Only if you already registered: ':x.rule?'':'Check you can apply: ';a.textContent=note+x.text+' →';box.append(a)};
+if(main)line(main,true);rest.forEach(x=>line(x,false))}
+function renderSales(){if(!lastLoaded)return;renderNext();const box=$('sales'),upcoming=sales.filter(s=>s.when>new Date()&&canShow(s)&&canUse(s)&&($('women').checked||!/women/i.test(s.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
 if(!upcoming.length){box.innerHTML='<p class="empty">No upcoming sale dates found. Check the official site too.</p>';return}
 box.append(makeButton('Add all '+upcoming.length+' to calendar','',()=>exportSales(upcoming)));
 const groups=new Map();upcoming.forEach(s=>{if(!groups.has(s.url))groups.set(s.url,[]);groups.get(s.url).push(s)});
