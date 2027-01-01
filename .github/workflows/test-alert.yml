@@ -1,0 +1,25 @@
+name: Test phone alert
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  send:
+    # The repository is public, so only the owner's request counts.
+    if: github.event.issue.author_association == 'OWNER' && github.event.issue.title == 'test alert'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - name: Send the test alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          cd alerts
+          python3 -c "import sys, check; sys.exit(not check.notify('RED TICKET PRO test', 'Phone alerts are working.', check.APP))"
+      - name: Close the request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/${{ github.event.issue.number }}" -f state=closed
