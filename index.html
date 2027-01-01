@@ -38,7 +38,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <body><main>
 <header><div class="crest">🔴</div><h1>RED TICKET PRO</h1><p class="sub">Liverpool ticket & matchday command centre</p><div class="topline"><span class="dot" id="networkDot"></span><span id="networkStatus">Checking connection…</span><span>·</span><span id="todayLabel"></span></div></header>
 
-<section class="panel"><div class="row"><h2>Next ticket sales</h2><span class="pill">Checked hourly</span></div><label class="check"><input type="checkbox" id="women"> Include women's matches</label><p class="note hidden" id="salesNote" role="status"></p><div id="sales" aria-live="polite"><p class="empty">Loading sale dates…</p></div></section>
+<section class="panel"><div class="row"><h2>Next ticket sales</h2><span class="pill">Checked hourly</span></div><label class="check"><input type="checkbox" id="women"> Include women's matches</label><p class="note hidden" id="salesNote" role="status"></p><label class="check"><input type="checkbox" id="showAll"> Show sales I can't buy</label><div id="sales" aria-live="polite"><p class="empty">Loading sale dates…</p></div></section>
 
 
 <section class="panel"><h2>All Members registration</h2><p class="section-hint">Matches appear here once the club lists the registration date.</p><p class="note hidden" id="regsNote" role="status"></p><div id="regs" aria-live="polite"><p class="empty">Loading…</p></div></section>
@@ -120,26 +120,31 @@ $('refreshFixtures').addEventListener('click',loadFixtures);
 loadFixtures();
 
 let sales=[],regs=[],lastLoaded=null;
-let fixtures=[];
+let fixtures=[],rules={};
+const ruleFor=url=>rules[url.split('/').pop()];
+const canShow=r=>$('showAll').checked||ruleFor(r.url)?.status!=='no';
+const ruleText=url=>{const r=ruleFor(url);return r?{yes:'✅ You can apply. ',maybe:'⚠️ ',no:'⛔ Not for you. '}[r.status]+r.note:'Eligibility not checked yet. Read the club page.'};
+const closesAt=url=>ruleFor(url)?.closes?ukDate(ruleFor(url).closes):null;
+async function loadRules(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/rules.json?t='+Date.now(),{cache:'no-store'});if(r.ok){rules=await r.json();renderRegs();renderSales()}}catch{}}
 function matchDay(r){const d=r.title.match(/(20\d\d)(\d\d)(\d\d)/);if(d)return new Date(d[1]+'-'+d[2]+'-'+d[3]+'T23:59:00Z');
 const saved=data.matchDates?.[r.url];const f=fixtures.find(m=>m.name===r.name&&m.competition==='Premier League'&&new Date(m.date)>r.when);
 if(f){const end=new Date(new Date(f.date).getTime()+3*3600000);if(saved!==end.toISOString()){data.matchDates=data.matchDates||{};data.matchDates[r.url]=end.toISOString();persist()}return end}
 return saved?new Date(saved):null}
 function showReg(r){const end=matchDay(r);if(end&&end<new Date())return false;const days=data.registered?.[r.url]?(end?Infinity:45):7;return r.when>Date.now()-days*86400000}
-function renderRegs(){if(!lastLoaded)return;const box=$('regs'),list=regs.filter(r=>showReg(r)&&($('women').checked||!/women/i.test(r.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
+function renderRegs(){if(!lastLoaded)return;const box=$('regs'),list=regs.filter(r=>showReg(r)&&canShow(r)&&($('women').checked||!/women/i.test(r.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
 if(!list.length){box.innerHTML='<p class="empty">No confirmed All Members registration found.</p>';return}
 list.forEach(r=>{const item=document.createElement('div');item.className='item';const title=document.createElement('div');title.className='item-title';title.textContent=r.name;const meta=document.createElement('small');meta.textContent=(r.when>new Date()?'Opens ':'Opened ')+fmt(r.when);const actions=document.createElement('div');actions.className='item-actions';const link=document.createElement('a');link.className='btn';link.target='_blank';link.rel='noopener';const confirmBtn=makeButton('I\'ve registered','secondary',()=>{data.registered=data.registered||{};data.registered[r.url]=new Date().toISOString();persist();paint()});const undo=makeButton('Undo','secondary',()=>{delete data.registered?.[r.url];delete data.opened?.[r.url];persist();paint()});const state=document.createElement('small');
-const paint=()=>{const open=r.when<=new Date(),on=!!data.registered?.[r.url],seen=!!data.opened?.[r.url];link.textContent=on?'✓ Registered':open?'Register':'Not open yet';if(open||on){link.href=r.url;link.removeAttribute('aria-disabled');link.style.opacity=''}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.style.opacity='.5'}link.style.background=on?'#24563b':'';state.textContent=!on&&seen?'Link opened. Not marked as registered yet.':'';confirmBtn.classList.toggle('hidden',on||!open);undo.classList.toggle('hidden',!on)};
+const who=document.createElement('small');const closes=closesAt(r.url);who.textContent=ruleText(r.url)+(closes?' Closes '+fmt(closes)+'.':'');const paint=()=>{const shut=!!closes&&closes<=new Date(),open=r.when<=new Date()&&!shut,on=!!data.registered?.[r.url],seen=!!data.opened?.[r.url];link.textContent=on?'✓ Registered':shut?'Closed':open?'Register':'Not open yet';if(open||on){link.href=r.url;link.removeAttribute('aria-disabled');link.style.opacity=''}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.style.opacity='.5'}link.style.background=on?'#24563b':'';state.textContent=!on&&seen?'Link opened. Not marked as registered yet.':'';confirmBtn.classList.toggle('hidden',on||!open);undo.classList.toggle('hidden',!on)};
 link.addEventListener('click',()=>{if(!link.href)return;data.opened=data.opened||{};data.opened[r.url]=new Date().toISOString();persist();paint()});
-paint();actions.append(link,confirmBtn,undo);item.append(title,meta,state,actions);box.append(item)})}
+paint();actions.append(link,confirmBtn,undo);item.append(title,meta,who,state,actions);box.append(item)})}
 function ukDate(text){const guess=new Date(text.replace(' ','T')+':00Z');const uk=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(guess).reduce((o,p)=>(o[p.type]=p.value,o),{});return new Date(guess-(Date.UTC(uk.year,uk.month-1,uk.day,uk.hour,uk.minute)-guess))}
 const fixtureName=t=>t.replace('Ticket sale dates: ','').replace(/( English| Womens| 20\d{6}| 202\d ?\d\d).*$/,'');
 function saleEvent(s){const at=icsDate(s.when);return ['BEGIN:VEVENT','UID:sale-'+s.id+'-'+s.kind+'-'+at+'@red-ticket-pro','DTSTAMP:'+icsDate(new Date()),'DTSTART:'+at,'DTEND:'+icsDate(new Date(s.when.getTime()+1800000)),'SUMMARY:'+icsEscape(s.label+': '+s.name),'DESCRIPTION:'+icsEscape('Official page: '+s.url),'URL:'+s.url,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket date tomorrow','TRIGGER:-P1D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket date in 15 minutes','TRIGGER:-PT15M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ticket date now','TRIGGER:PT0S','END:VALARM','END:VEVENT']}
 function exportSales(items){download('ticket-sales.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RED TICKET PRO//EN',...items.flatMap(saleEvent),'END:VCALENDAR'].join('\r\n')+'\r\n','text/calendar;charset=utf-8')}
-function renderSales(){if(!lastLoaded)return;const box=$('sales'),upcoming=sales.filter(s=>s.when>new Date()&&($('women').checked||!/women/i.test(s.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
+function renderSales(){if(!lastLoaded)return;const box=$('sales'),upcoming=sales.filter(s=>s.when>new Date()&&canShow(s)&&($('women').checked||!/women/i.test(s.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
 if(!upcoming.length){box.innerHTML='<p class="empty">No upcoming sale dates found. Check the official site too.</p>';return}
 box.append(makeButton('Add all '+upcoming.length+' to calendar','',()=>exportSales(upcoming)));
-upcoming.slice(0,6).forEach(s=>{const item=document.createElement('div');item.className='item';const title=document.createElement('div');title.className='item-title';title.textContent=s.name;const meta=document.createElement('small');meta.textContent=s.label+' · '+countdown(s.when)+' · '+s.when.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UK';const link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener';link.textContent='Open the official ticket page →';link.style.color='#fff';const small=document.createElement('small');small.append(link);const actions=document.createElement('div');actions.className='item-actions';actions.append(makeButton('Add to calendar','secondary',()=>exportSales([s])));item.append(title,meta,small,actions);box.append(item)})}
+upcoming.slice(0,6).forEach(s=>{const item=document.createElement('div');item.className='item';const title=document.createElement('div');title.className='item-title';title.textContent=s.name;const meta=document.createElement('small');meta.textContent=s.label+' · '+countdown(s.when)+' · '+s.when.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UK';const link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener';link.textContent='Open the official ticket page →';link.style.color='#fff';const small=document.createElement('small');small.append(link);const actions=document.createElement('div');actions.className='item-actions';actions.append(makeButton('Add to calendar','secondary',()=>exportSales([s])));const who=document.createElement('small');who.textContent=ruleText(s.url);item.append(title,meta,who,small,actions);box.append(item)})}
 function showIssues(issues,at){
 const nextRegs=issues.flatMap(i=>{const m=(i.body||'').match(/<!-- allreg: (\d{4}-\d\d-\d\d \d\d:\d\d) -->/),u=(i.body||'').match(/https:\/\/www\.liverpoolfc\.com\/tickets\/\S+/);return m&&u?[{title:i.title,name:fixtureName(i.title),url:u[0],when:ukDate(m[1])}]:[]});
 const nextSales=issues.flatMap(i=>{const url=((i.body||'').match(/https:\/\/www\.liverpoolfc\.com\/tickets\/\S+/)||['https://www.liverpoolfc.com/tickets'])[0];return [...(i.body||'').matchAll(/^- (\d{4}-\d\d-\d\d \d\d:\d\d)(?: (\w+))?/gm)].map(m=>({id:i.number,title:i.title,name:fixtureName(i.title),url,when:ukDate(m[1]),kind:m[2]||'date',label:{register:'Registration opens',sale:'Sale opens'}[m[2]]||'Ticket date (check type)'}))});
@@ -157,8 +162,9 @@ function loadNotes(text){['salesNote','regsNote'].forEach(id=>{$(id).textContent
 try{$('women').checked=localStorage.getItem('red-ticket-women')==='1'}catch{}
 $('women').addEventListener('change',()=>{try{localStorage.setItem('red-ticket-women',$('women').checked?'1':'0')}catch{}renderSales();renderRegs()});
 try{const c=JSON.parse(localStorage.getItem(ISSUE_STORE));if(c)showIssues(c.issues,new Date(c.at))}catch{}
-loadSales();
-setInterval(loadSales,600000);setInterval(()=>{if(sales.length)renderSales();if(regs.length)renderRegs()},60000);
+$('showAll').addEventListener('change',()=>{renderSales();renderRegs()});
+loadRules();loadSales();
+setInterval(loadRules,600000);setInterval(loadSales,600000);setInterval(()=>{if(sales.length)renderSales();if(regs.length)renderRegs()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadSales()});
 </script>
 </body></html>
