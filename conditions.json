@@ -1,6 +1,19 @@
 {
+ "arsenal-women-v-liverpool-women-english-womens-super-league-20270120": {
+  "competition": "Super League",
+  "kickoff": "20 JAN 19:15"
+ },
+ "bristol-city-women-v-liverpool-women-womens-fa-cup-20270116": {
+  "competition": "FA Cup",
+  "kickoff": "16 JAN 17:00"
+ },
+ "chelsea-women-v-liverpool-fc-women-womens-super-league-2026-27": {
+  "competition": "Super League",
+  "kickoff": "7 FEB 14:00"
+ },
  "liverpool-champions-league-internazionale-202627": {
   "competition": "Champions League",
+  "kickoff": "19 JAN 20:00",
   "sales": {
    "2027-01-04 08:15": [
     {
@@ -11,8 +24,40 @@
    ]
   }
  },
+ "liverpool-champions-league-rc-lens-202627": {
+  "competition": "Champions League",
+  "kickoff": "27 JAN 20:00"
+ },
+ "liverpool-v-aston-villa-2026-27": {
+  "competition": "Premier League",
+  "kickoff": "3 MAR 20:00"
+ },
+ "liverpool-v-aston-villa-2026-27-subway-players-cup": {
+  "kickoff": "13 JAN 19:00"
+ },
+ "liverpool-v-bournemouth-2026-27": {
+  "competition": "Premier League",
+  "kickoff": "30 MAY 16:00"
+ },
+ "liverpool-v-bournemouth-english-league-cup-20261216": {
+  "competition": "Carabao Cup",
+  "kickoff": "16 DEC 20:00"
+ },
+ "liverpool-v-brentford-2026-27": {
+  "competition": "Premier League",
+  "kickoff": "15 MAY 15:00"
+ },
+ "liverpool-v-chelsea-2026-27": {
+  "competition": "Premier League",
+  "kickoff": "1 MAY 15:00"
+ },
+ "liverpool-v-coventry-city-english-premier-league-20270102": {
+  "competition": "Premier League",
+  "kickoff": "2 JAN 15:00"
+ },
  "liverpool-v-crystal-palace-2026-27": {
   "competition": "Premier League",
+  "kickoff": "16 JAN 15:00",
   "sales": {
    "2027-01-04 10:00": [
     {
@@ -49,6 +94,7 @@
  },
  "liverpool-v-crystal-palace-english-league-cup-20270113": {
   "competition": "Carabao Cup",
+  "kickoff": "13 JAN 20:00",
   "sales": {
    "2027-01-05 13:00": [
     {
@@ -90,8 +136,33 @@
    ]
   }
  },
+ "liverpool-v-everton-english-premier-league-20270130": {
+  "competition": "Premier League",
+  "kickoff": "30 JAN 12:30"
+ },
+ "liverpool-v-hull-city-english-premier-league-20270221": {
+  "competition": "Premier League",
+  "kickoff": "21 FEB 14:00"
+ },
+ "liverpool-v-ipswich-2026-27": {
+  "competition": "Premier League",
+  "kickoff": "13 MAR 15:00"
+ },
+ "liverpool-v-newcastle-united-2026-27": {
+  "competition": "Premier League",
+  "kickoff": "10 APR 15:00"
+ },
+ "liverpool-women-v-birmingham-city-women-womens-super-league-2026-27": {
+  "competition": "Super League",
+  "kickoff": "14 FEB 14:00"
+ },
+ "liverpool-women-v-brighton-and-hove-albion-women-womens-super-league-2026-27": {
+  "competition": "Super League",
+  "kickoff": "31 JAN 14:00"
+ },
  "liverpool-women-v-manchester-united-women-womens-super-league-2026-27": {
   "competition": "Super League",
+  "kickoff": "17 MAR 19:00",
   "sales": {
    "2027-01-06 14:00": [
     {
@@ -107,8 +178,13 @@
    ]
   }
  },
+ "liverpool-women-v-west-ham-united-women-english-womens-super-league-20270124": {
+  "competition": "Super League",
+  "kickoff": "24 JAN 14:00"
+ },
  "manchester-united-v-liverpool-english-premier-league-20270124": {
   "competition": "Premier League",
+  "kickoff": "24 JAN 16:30",
   "sales": {
    "2027-01-05 08:15": [
     {
@@ -162,6 +238,7 @@
  },
  "nottingham-forest-v-liverpool-english-fa-cup-20270109": {
   "competition": "FA Cup",
+  "kickoff": "9 JAN 17:15",
   "sales": {
    "2027-01-04 13:00": [
     {
@@ -188,5 +265,13 @@
     }
    ]
   }
+ },
+ "sunderland-v-liverpool-english-premier-league-20270105": {
+  "competition": "Premier League",
+  "kickoff": "5 JAN 20:15"
+ },
+ "tottenham-hotspur-women-v-liverpool-women-english-womens-super-league-20270110": {
+  "competition": "Super League",
+  "kickoff": "10 JAN 12:45"
  }
 }
