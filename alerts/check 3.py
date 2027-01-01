@@ -52,6 +52,51 @@ def all_members_registration(text):
         found += [d[:16] for d in when]
     return max(found, default="")
 
+COMPETITION = re.compile(r"\bBack \d\d:\d\d / \w{3} \d{1,2} \w{3} .{0,120}?\b(Premier League|Carabao Cup|Champions League|Europa League|FA Cup|Community Shield|Super League|Friendly)\b", re.I)
+
+def summary_of(details):
+    """The facts that decide whether to act: closing time, guarantee and who may buy. Quoted from the club."""
+    flat = " ".join(details.split())
+    sentences = [re.sub(r"^(?:(?:ELIGIBILITY|TICKET SALE|IMPORTANT|ONLY IN THE EVENT TICKETS REMAIN)\s+)+", "", s)
+                 for s in re.split(r"(?<=\.)\s+", flat)]
+    out = [s for s in sentences if re.search(r"\buntil\b|^From \d|^Ballot:", s)][:2]
+    if re.search(r"non[- ]{1,2}guaranteed", flat, re.I):
+        out.append("Not guaranteed.")
+    elif re.search(r"\bguaranteed sale\b|\btickets in this sale are guaranteed", flat, re.I):
+        out.append("Guaranteed.")
+    if re.search(r"in the event tickets remain|only take place if tickets remain", flat, re.I):
+        out.append("Only if tickets are left.")
+    out += [s for s in sentences if s not in out and re.search(r"^Only (?!in the event)|\bmust have\b", s)]
+    return " ".join(out)
+
+def sale_conditions(page, now):
+    """{"YYYY-MM-DD HH:MM": [{title, summary, details}]} from each dated section of a match page."""
+    found = {}
+    for chunk in page.split('<section aria-label="')[1:]:
+        when = re.search(r'sale-date[^>]*?dateTime="(\d{4}-\d\d-\d\d)T(\d\d:\d\d)|dateTime="(\d{4}-\d\d-\d\d)T(\d\d:\d\d)[^>]*sale-date', chunk, re.I)
+        body = re.search(r"(?s)<article\b[^>]*>(.*?)</article>", chunk)
+        if not when or not body:
+            continue
+        day, clock = [g for g in when.groups() if g]
+        if f"{day} {clock}" < f"{now:%Y-%m-%d %H:%M}":
+            continue
+        details = "\n".join(filter(None, map(text_of, re.split(r"</p>|</li>|<br\s*/?>", body.group(1)))))
+        found.setdefault(f"{day} {clock}", []).append(
+            {"title": html.unescape(chunk.split('"', 1)[0]), "summary": summary_of(details), "details": details})
+    return found
+
+def save_conditions(path, fresh, paths):
+    """Keep the last good reading for a page that could not be loaded; drop pages no longer listed."""
+    try:
+        with open(path) as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {}
+    slugs = {p.rsplit("/", 1)[1] for p in paths}
+    merged = {k: v for k, v in {**old, **fresh}.items() if k in slugs and v}
+    with open(path, "w") as f:
+        json.dump(merged, f, indent=1, ensure_ascii=False, sort_keys=True)
+
 def name_of(path):
     slug = path.rsplit("/", 1)[1]
     return slug.replace("-", " ").title().replace(" V ", " v ")
@@ -169,16 +214,21 @@ def main():
     issues = {i["title"]: i for i in all_issues()}
     now, failed = dt.datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None), 0
     rules, seen = load_rules(), False
+    conditions = {}
     for path in sorted(paths):
         time.sleep(2)
         try:
-            page = text_of(get(SITE + path))
+            raw = get(SITE + path)
+            page = text_of(raw)
             dates, allreg = sale_dates(page, now), all_members_registration(page)
         except Exception as e:
             print(f"Could not read {path}: {e}")
             failed += 1
             continue
         print(path, dates)
+        sales, comp = sale_conditions(raw, now), COMPETITION.search(page)
+        print(path, "conditions read for", len(sales), "times")
+        conditions[path.rsplit("/", 1)[1]] = {"competition": comp.group(1), "sales": sales} if sales and comp else {"sales": sales} if sales else {}
         # Ignore historical registration timestamps: only future dates keep an alert open.
         if allreg and dt.datetime.strptime(allreg, "%Y-%m-%d %H:%M") < now:
             allreg = ""
@@ -241,6 +291,8 @@ def main():
                 api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} updated dates: {', '.join(dates)}\n\n{SITE}{path}"})
         else:
             api("POST", "/issues", {"title": title, "body": body, "labels": ["ticket-alert"]})
+    if os.environ.get("CONDITIONS_FILE"):
+        save_conditions(os.environ["CONDITIONS_FILE"], conditions, paths)
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         notify("RED TICKET PRO test", "Notifications are working. Tap to check that Mail opens.", "message://")
     health("Every match page failed to load." if failed == len(paths) else "" if seen else "The checker found no ticket dates on any page.")

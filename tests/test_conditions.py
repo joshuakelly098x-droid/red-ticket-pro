@@ -1,0 +1,38 @@
+"""Sale conditions are read from the club's dated page sections."""
+import datetime as dt
+import importlib.util
+import pathlib
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check 3.py"
+SPEC = importlib.util.spec_from_file_location("checker_conditions", SCRIPT)
+checker = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(checker)
+
+
+def section(title, when, body):
+    # Same shape as the club's match pages.
+    return (f'<section aria-label="{title}" class="x"><time class="y" dateTime="{when}" '
+            'data-testid="ticketing-accordion-list-item__sale-date">d</time>'
+            f'<div><article class="z">{body}</article></div></section>')
+
+
+class ConditionsTest(unittest.TestCase):
+    def test_reads_each_dated_section(self):
+        page = (section("Balance of 2", "2027-01-05T15:00",
+                        "<p>Buy online from 3pm Tuesday until 7.30am Wednesday.</p><p>Non- guaranteed sale - one ticket.</p>")
+                + section("Wheelchair bay", "2027-01-05T15:00", "<p>Only members who registered.</p>")
+                + section("Old sale", "2026-12-01T10:00", "<p>Gone.</p>"))
+        found = checker.sale_conditions(page, dt.datetime(2027, 1, 1))
+        self.assertEqual(list(found), ["2027-01-05 15:00"])
+        first, second = found["2027-01-05 15:00"]
+        self.assertEqual(first["title"], "Balance of 2")
+        self.assertEqual(first["summary"], "Buy online from 3pm Tuesday until 7.30am Wednesday. Not guaranteed.")
+        self.assertEqual(second["summary"], "Only members who registered.")
+
+    def test_unknown_layout_reads_nothing(self):
+        self.assertEqual(checker.sale_conditions("<p>Sale Tue 5 Jan</p>", dt.datetime(2027, 1, 1)), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

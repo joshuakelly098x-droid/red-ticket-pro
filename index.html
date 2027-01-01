@@ -120,7 +120,10 @@ $('refreshFixtures').addEventListener('click',loadFixtures);
 loadFixtures();
 
 let sales=[],regs=[],lastLoaded=null;
-let fixtures=[],rules={};
+let fixtures=[],rules={},conditions={};
+const openDetails=new Set();
+try{conditions=JSON.parse(localStorage.getItem('red-ticket-conditions'))||{}}catch{}
+async function loadConditions(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/conditions.json?t='+Date.now(),{cache:'no-store'});if(r.ok){conditions=await r.json();try{localStorage.setItem('red-ticket-conditions',JSON.stringify(conditions))}catch{}renderSales()}}catch{}}
 const ruleFor=url=>rules[url.split('/').pop()];
 const canShow=r=>$('showAll').checked||ruleFor(r.url)?.status!=='no';
 const ruleText=url=>{const r=ruleFor(url);return r?{yes:'✅ You can apply. ',maybe:'⚠️ ',no:'⛔ Not for you. '}[r.status]+r.note:'Eligibility not checked yet. Read the club page.'};
@@ -145,8 +148,10 @@ function renderSales(){if(!lastLoaded)return;const box=$('sales'),upcoming=sales
 if(!upcoming.length){box.innerHTML='<p class="empty">No upcoming sale dates found. Check the official site too.</p>';return}
 box.append(makeButton('Add all '+upcoming.length+' to calendar','',()=>exportSales(upcoming)));
 const groups=new Map();upcoming.forEach(s=>{if(!groups.has(s.url))groups.set(s.url,[]);groups.get(s.url).push(s)});
-[...groups.values()].slice(0,6).forEach(list=>{const url=list[0].url,rule=ruleFor(url);const add=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el};const item=add('div','item','');item.append(add('div','item-title',rule?.name||list[0].name),add('small','',ruleText(url)));
-list.forEach(s=>{const row=add('div','',''),head=add('strong','',s.when.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+s.label);row.style.marginTop='12px';head.style.display='block';const cond=rule?.times?.[s.key];row.append(head,add('small','',(cond||'Conditions not added yet. Check the official page.')+' ('+countdown(s.when)+')'));item.append(row)});
+[...groups.values()].slice(0,6).forEach(list=>{const url=list[0].url,rule=ruleFor(url);const add=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el};const item=add('div','item','');item.append(add('div','item-title',rule?.name||[list[0].name,conditions[url.split('/').pop()]?.competition].filter(Boolean).join(' · ')),add('small','',ruleText(url)));
+list.forEach(s=>{const row=add('div','',''),head=add('strong','',s.when.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+s.label);row.style.marginTop='12px';head.style.display='block';row.append(head,add('small','',countdown(s.when)));const found=conditions[url.split('/').pop()]?.sales?.[s.key];
+if(!found)row.append(add('small','','Conditions not read yet. Check the official page.'));
+(found||[]).forEach(c=>{const who=add('strong','',c.title);who.style.display='block';who.style.marginTop='6px';const more=add('details','',''),text=add('small','',c.details),id=url+s.key+c.title;text.style.whiteSpace='pre-line';text.style.display='block';more.append(add('summary','','Full details'),text);more.open=openDetails.has(id);more.addEventListener('toggle',()=>more.open?openDetails.add(id):openDetails.delete(id));row.append(who,add('small','',c.summary),more)});item.append(row)});
 const link=add('a','','Open the official ticket page →');link.href=url;link.target='_blank';link.rel='noopener';link.style.color='#fff';const small=add('small','','');small.append(link);const actions=add('div','item-actions','');actions.append(makeButton('Add '+(list.length>1?'these times':'this')+' to calendar','secondary',()=>exportSales(list)));item.append(small,actions);box.append(item)})}
 function showIssues(issues,at){
 const nextRegs=issues.flatMap(i=>{const m=(i.body||'').match(/<!-- allreg: (\d{4}-\d\d-\d\d \d\d:\d\d) -->/),u=(i.body||'').match(/https:\/\/www\.liverpoolfc\.com\/tickets\/\S+/);return m&&u?[{title:i.title,name:fixtureName(i.title),url:u[0],when:ukDate(m[1])}]:[]});
@@ -166,8 +171,8 @@ try{$('women').checked=localStorage.getItem('red-ticket-women')==='1'}catch{}
 $('women').addEventListener('change',()=>{try{localStorage.setItem('red-ticket-women',$('women').checked?'1':'0')}catch{}renderSales();renderRegs()});
 try{const c=JSON.parse(localStorage.getItem(ISSUE_STORE));if(c)showIssues(c.issues,new Date(c.at))}catch{}
 $('showAll').addEventListener('change',()=>{renderSales();renderRegs()});
-loadRules();loadSales();
-setInterval(loadRules,600000);setInterval(loadSales,600000);setInterval(()=>{if(sales.length)renderSales();if(regs.length)renderRegs()},60000);
+loadRules();loadConditions();loadSales();
+setInterval(loadRules,600000);setInterval(loadConditions,600000);setInterval(loadSales,600000);setInterval(()=>{if(sales.length)renderSales();if(regs.length)renderRegs()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadSales()});
 </script>
 </body></html>
