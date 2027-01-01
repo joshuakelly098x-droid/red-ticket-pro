@@ -5,7 +5,7 @@ import pathlib
 import unittest
 from unittest import mock
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check 3.py"
+SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check.py"
 SPEC = importlib.util.spec_from_file_location("checker_weekly", SCRIPT)
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
@@ -37,6 +37,21 @@ class WeeklyTest(unittest.TestCase):
             checker.weekly_summary(RULES, dt.datetime(2027, 1, 3, 8))
             checker.weekly_summary(RULES, dt.datetime(2027, 1, 4, 8))
         self.assertEqual(len(sent), 1)
+
+
+
+
+class RegisteredTest(unittest.TestCase):
+    def test_only_the_owner_can_mark_registered(self):
+        issues = [{"title": "registered: a-v-b", "author_association": "OWNER"},
+                  {"title": "registered: c-v-d", "author_association": "NONE"}]
+        with mock.patch.object(checker, "api", return_value=issues), \
+                mock.patch.dict(checker.os.environ, {"GITHUB_REPOSITORY_OWNER": "me"}):
+            self.assertEqual(checker.registered_slugs(), {"a-v-b"})
+
+    def test_registered_match_drops_registration_lines(self):
+        rules = {"a-v-b": dict(RULES["a-v-b"], done=True)}
+        self.assertEqual(checker.week_lines([ISSUE], rules, dt.datetime(2027, 1, 4), dt.datetime(2027, 1, 3)), [])
 
 
 if __name__ == "__main__":
