@@ -97,6 +97,28 @@ def save_conditions(path, fresh, paths):
     with open(path, "w") as f:
         json.dump(merged, f, indent=1, ensure_ascii=False, sort_keys=True)
 
+def fetch_pages(paths):
+    """Read every page, then give the ones that failed another go after a pause."""
+    pages, waiting = {}, sorted(paths)
+    for pause in (0, 60, 180):
+        if not waiting:
+            break
+        time.sleep(pause)
+        failed = []
+        for path in waiting:
+            time.sleep(2)
+            try:
+                pages[path] = get(SITE + path)
+            except Exception as e:
+                print(f"Could not read {path}: {e}")
+                failed.append(path)
+                if len(failed) >= 3 and failed[-3:] == waiting[waiting.index(path) - 2:waiting.index(path) + 1]:
+                    # Three in a row: the site has stopped answering, so wait before asking again.
+                    failed += waiting[waiting.index(path) + 1:]
+                    break
+        waiting = failed
+    return pages
+
 def name_of(path):
     slug = path.rsplit("/", 1)[1]
     return slug.replace("-", " ").title().replace(" V ", " v ")
@@ -215,10 +237,13 @@ def main():
     now, failed = dt.datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None), 0
     rules, seen = load_rules(), False
     conditions = {}
+    pages = fetch_pages(paths)
     for path in sorted(paths):
-        time.sleep(2)
+        if path not in pages:
+            failed += 1
+            continue
         try:
-            raw = get(SITE + path)
+            raw = pages[path]
             page = text_of(raw)
             dates, allreg = sale_dates(page, now), all_members_registration(page)
         except Exception as e:
@@ -252,7 +277,8 @@ def main():
         reminded = set(marker.group(1).split("|")) if marker else set()
         rule = rules.get(path.rsplit("/", 1)[1], {})
         wanted = rule.get("status") != "no"
-        new = {d for d in dates if wanted and d not in reminded and remind(name_of(path), d, SITE + path, now)}
+        skip = set(rule.get("skip", []))
+        new = {d for d in dates if wanted and d[:16] not in skip and d not in reminded and remind(name_of(path), d, SITE + path, now)}
         reminded |= new
         marker = re.search(r"<!-- allreg: (.*?) -->", text)
         old_allreg = marker.group(1) if marker else ""
@@ -266,7 +292,7 @@ def main():
             sent_listed, sent_open = members_alerts(name_of(path), allreg, SITE + path, old_listed, old_open, now)
         marker = re.search(r"<!-- daybefore: (.*?) -->", text)
         old_day = set(marker.group(1).split("|")) - {""} if marker else set()
-        day = old_day | {d for d in dates if wanted and d not in old_day and timed_alert(
+        day = old_day | {d for d in dates if wanted and d[:16] not in skip and d not in old_day and timed_alert(
             name_of(path), d, dt.timedelta(hours=24), "Coming up at {when}. Check you're eligible and signed in.", SITE + path, now)}
         marker = re.search(r"<!-- closing: (.*?) -->", text)
         old_closing = marker.group(1) if marker else ""
