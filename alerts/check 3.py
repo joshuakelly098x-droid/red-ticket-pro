@@ -64,7 +64,51 @@ def page_entry(page, sales):
         entry["kickoff"] = f"{int(kickoff[2])} {kickoff[3].upper()} {kickoff[1]}"
     if comp:
         entry["competition"] = comp.group(1)
+    if kickoff:
+        entry["home"] = page[kickoff.end():].lstrip().startswith("Liverpool")
     return entry
+
+def load_profile():
+    """The owner's membership, from a private Actions secret. Never print it: the logs are public."""
+    try:
+        profile = json.loads(os.environ.get("MEMBERSHIP") or "{}")
+    except ValueError:
+        print("The MEMBERSHIP secret is not valid, so the hand-checked rules are used.")
+        return {}
+    return profile if isinstance(profile, dict) and profile.get("type") else {}
+
+def rules_out(title, entry, profile):
+    """True only when the club's group name clearly excludes the owner. Any doubt keeps the alert."""
+    t, kind = title.lower(), profile["type"]
+    for word, key in (("wheelchair", "wheel"), ("priority right", "priority"), ("young adult", "young")):
+        if word in t and not profile.get(key):
+            return True
+    if re.search(r"\blocal\b", t) and not profile.get("local"):
+        return True
+    if kind == "none" and re.search(r"member|season ticket", t):
+        return True
+    if kind == "member" and "season ticket" in t and not re.search(r"all red|member", t):
+        return True
+    need = re.search(r"credit balance of (\d+)", t)
+    comp = {"Premier League": "League", "Carabao Cup": "League Cup", "FA Cup": "FA Cup",
+            "Champions League": "European", "Europa League": "European"}.get(entry.get("competition"))
+    if need and comp and "home" in entry:
+        have = str(profile.get("credits", {}).get(comp + (" home" if entry["home"] else " away"), ""))
+        return have.isdigit() and int(have) < int(need[1])
+    return False
+
+def own_rule(rule, entry, profile):
+    """The hand-checked rule, updated by what the club page and the owner's membership say."""
+    sales = entry.get("sales", {})
+    if not profile or not sales:
+        return rule
+    out = {d for d, groups in sales.items() if all(rules_out(g["title"], entry, profile) for g in groups)}
+    mine = {**rule, "skip": sorted((set(rule.get("skip", [])) - set(sales)) | out)}
+    if rule.get("status") == "no" and set(sales) - out:
+        del mine["status"]
+    elif set(sales) == out:
+        mine["status"] = "no"
+    return mine
 
 def summary_of(details):
     """The facts that decide whether to act: closing time, guarantee and who may buy. Quoted from the club."""
@@ -295,7 +339,7 @@ def main():
     issues = {i["title"]: i for i in all_issues()}
     now, failed = dt.datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None), 0
     rules, seen = load_rules(), False
-    conditions = {}
+    conditions, profile = {}, load_profile()
     pages = fetch_pages(paths)
     for path in sorted(paths):
         if path not in pages:
@@ -312,6 +356,8 @@ def main():
         print(path, dates)
         sales = sale_conditions(raw, now)
         print(path, "conditions read for", len(sales), "times")
+        slug = path.rsplit("/", 1)[1]
+        rules[slug] = own_rule(rules.get(slug, {}), page_entry(page, sales), profile)
         # Rounded to six hours so the file doesn't change on every run.
         utc = dt.datetime.now(dt.timezone.utc)
         conditions[path.rsplit("/", 1)[1]] = {**page_entry(page, sales), "read": f"{utc:%Y-%m-%d}T{utc.hour // 6 * 6:02d}:00Z"}

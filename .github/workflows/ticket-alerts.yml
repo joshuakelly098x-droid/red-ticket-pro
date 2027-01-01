@@ -23,6 +23,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           CONDITIONS_FILE: conditions.json
+          MEMBERSHIP: ${{ secrets.MEMBERSHIP }}
       - name: Save the list for the app
         if: always()
         env:
