@@ -1,15 +1,31 @@
 #!/usr/bin/env python3
 """Refresh the public fixtures feed from Liverpool FC's official fixtures page."""
-import datetime as dt, html, json, re, urllib.request
+import datetime as dt, html, http.client, json, re, time, urllib.error, urllib.request
 from pathlib import Path
 
 URL = "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures"
 OUT = Path("fixtures.json")
+ATTEMPTS = 4
 
 def get():
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 RED-TICKET-PRO fan fixture feed"})
-    with urllib.request.urlopen(req, timeout=40) as response:
-        return response.read().decode("utf-8", "replace")
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=40) as response:
+                return response.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            # Retry temporary server errors only; a 403 or 404 fails at once.
+            if attempt == ATTEMPTS or e.code not in (429, 500, 502, 503, 504):
+                raise
+            error = e
+        except (OSError, http.client.HTTPException) as e:
+            # Timeouts, dropped connections and other network faults.
+            if attempt == ATTEMPTS:
+                raise
+            error = e
+        wait = 5 * 2 ** (attempt - 1)
+        print(f"Attempt {attempt} failed ({error}); retrying in {wait}s.", flush=True)
+        time.sleep(wait)
 
 def first(pattern, text):
     m = re.search(pattern, text)
