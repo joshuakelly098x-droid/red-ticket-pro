@@ -93,6 +93,25 @@ def remind(name, date, link, now):
     what = {"register": "Registration opens", "sale": "Sale opens"}.get(date[17:], "Ticket time")
     return notify(name, f"{what} at {when:%H:%M} UK on {when:%a %d %b}. Tap to open Mail, then tap the Liverpool link.", "message://", at)
 
+def members_alerts(name, allreg, link, listed, opening, now):
+    """Alert once when an All Members registration date is listed, and once at the time it opens.
+    Returns the dates each alert has been sent for; a failed or too-early one is tried next run."""
+    if not allreg:
+        return listed, opening
+    when = dt.datetime.strptime(allreg, "%Y-%m-%d %H:%M")
+    shown = f"{when:%H:%M} UK on {when:%a %d %b}"
+    if allreg != listed and when > now:
+        if notify(name, f"All Members registration date listed: opens {shown}.", link):
+            listed = allreg
+    wait = when - now
+    if allreg != opening and dt.timedelta(hours=-1) < wait <= dt.timedelta(hours=71):
+        at = None
+        if wait > dt.timedelta(minutes=1):
+            at = int(when.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
+        if notify(name, f"All Members registration is OPEN ({shown}). Tap to register.", link, at):
+            opening = allreg
+    return listed, opening
+
 def all_issues():
     page = 1
     while True:
@@ -140,7 +159,13 @@ def main():
         marker = re.search(r"<!-- allreg: (.*?) -->", text)
         old_allreg = marker.group(1) if marker else ""
         allreg = allreg or old_allreg
-        if not pending and not new and listed == set(dates) and allreg == old_allreg:
+        marker = re.search(r"<!-- allreg_listed: (.*?) -->", text)
+        old_listed = marker.group(1) if marker else ""
+        marker = re.search(r"<!-- allreg_open: (.*?) -->", text)
+        old_open = marker.group(1) if marker else ""
+        sent_listed, sent_open = members_alerts(name_of(path), allreg, SITE + path, old_listed, old_open, now)
+        if (not pending and not new and listed == set(dates) and allreg == old_allreg
+                and sent_listed == old_listed and sent_open == old_open):
             continue
         names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
         summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)
@@ -148,7 +173,7 @@ def main():
             pushed |= set(pending)
         owner = os.environ["GITHUB_REPOSITORY_OWNER"]
         lines = "\n".join("- " + d for d in dates)
-        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->\n<!-- reminded: {'|'.join(sorted(reminded & set(dates)))} -->\n<!-- allreg: {allreg} -->"
+        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->\n<!-- reminded: {'|'.join(sorted(reminded & set(dates)))} -->\n<!-- allreg: {allreg} -->\n<!-- allreg_listed: {sent_listed} -->\n<!-- allreg_open: {sent_open} -->"
         if old:
             api("PATCH", f"/issues/{old['number']}", {"body": body, "state": "open"})
             if set(dates) - listed:
