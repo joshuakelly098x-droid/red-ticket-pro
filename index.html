@@ -56,21 +56,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 <a class="btn secondary" href="https://www.liverpoolfc.com/news" target="_blank" rel="noopener">Official News</a>
 </div><p class="note">Sale dates, eligibility, prices and availability can change. Confirm everything on the official club site.</p></section>
 
-<section class="panel"><div class="row"><h2>Matchday readiness</h2><span class="pill" id="checkPill">0 of 6</span></div>
-<p class="section-hint">Tick these off as you prepare. Your progress is saved automatically.</p><div id="checklist">
-<label class="check"><input type="checkbox" data-task="membership"> Check membership and sale eligibility</label>
-<label class="check"><input type="checkbox" data-task="account"> Sign in to the official ticket account</label>
-<label class="check"><input type="checkbox" data-task="ticket"> Confirm ticket details and seat</label>
-<label class="check"><input type="checkbox" data-task="travel"> Plan travel to Anfield</label>
-<label class="check"><input type="checkbox" data-task="entry"> Check current stadium entry guidance</label>
-<label class="check"><input type="checkbox" data-task="phone"> Charge phone and prepare required ID</label>
-</div><button class="secondary" id="resetTasks" type="button">Reset checklist</button></section>
+<section class="panel"><h2>Backup & restore</h2><p class="section-hint">Save which matches you have marked as registered so you can restore them later.</p><div class="two-buttons"><button id="exportBackup" type="button">Download backup</button><button class="secondary" id="importButton" type="button">Restore backup</button></div><input id="importFile" type="file" accept="application/json,.json" class="hidden"><p class="note">Your data stays in this browser unless you export it. Clearing browser data may erase it.</p></section>
 
-<section class="panel"><h2>Matchday notes</h2><label for="notes">Keep useful notes on this device</label><textarea id="notes" maxlength="3000" placeholder="Travel route, meeting point, things to remember…"></textarea><p class="note" id="notesStatus">Notes save automatically on this device.</p></section>
-
-<section class="panel"><h2>Backup & restore</h2><p class="section-hint">Export your checklist and notes so you can restore them later.</p><div class="two-buttons"><button id="exportBackup" type="button">Download backup</button><button class="secondary" id="importButton" type="button">Restore backup</button></div><input id="importFile" type="file" accept="application/json,.json" class="hidden"><p class="note">Your data stays in this browser unless you export it. Clearing browser data may erase it.</p></section>
-
-<section class="panel"><h2>Ticket safety</h2><div class="pills"><span class="pill good">Official links only</span><span class="pill warn">No live inventory</span><span class="pill">No queue bypass</span></div><p class="note">Avoid unofficial sellers, suspicious links and anyone promising guaranteed tickets. Never share passwords or one-time security codes. This independent fan-made tool is not affiliated with Liverpool FC.</p></section>
 <footer>RED TICKET PRO · Independent fan-made helper · Verify all sale information with Liverpool FC.<br>Sale dates are checked automatically and may be late or incomplete. No live ticket inventory, automated purchasing, account access or guaranteed availability.</footer>
 </main>
 <script>
@@ -80,7 +67,7 @@ const defaults={plans:[],budgetLimit:'',budgetSpent:'',tasks:{},notes:''};
 let data=load();
 try{if(!localStorage.getItem(STORE)){const old=JSON.parse(localStorage.getItem('red-ticket-pro-reminders-v1')||'[]');data.plans=old.filter(r=>r&&r.name&&r.date&&!Number.isNaN(Date.parse(r.date))).map((r,i)=>({id:'old-'+i,name:String(r.name),type:'Other',date:new Date(r.date).toISOString(),notes:''}))}}catch{}
 function load(){try{const v=JSON.parse(localStorage.getItem(STORE)||'null');return v&&typeof v==='object'?{...defaults,...v,tasks:v.tasks||{},plans:Array.isArray(v.plans)?v.plans:[]}:structuredClone(defaults)}catch{return {...defaults}}}
-function persist(){try{localStorage.setItem(STORE,JSON.stringify(data));return true}catch{$('notesStatus').textContent='Storage is full or unavailable. Export a backup to keep your data.';return false}}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(data));return true}catch{alert('Storage is full or unavailable. Download a backup to keep your data.');return false}}
 function safeText(s){return String(s??'')}
 function dateOf(s){const d=new Date(s);return Number.isNaN(d.getTime())?null:d}
 function fmt(d){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(d)}
@@ -90,18 +77,12 @@ function makeButton(label,cls,fn){const b=document.createElement('button');b.typ
 function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function icsEscape(s){return safeText(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
 function icsDate(d){return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
-function renderReadiness(){const boxes=[...document.querySelectorAll('[data-task]')],done=boxes.filter(b=>b.checked).length,pct=Math.round(done/boxes.length*100);$('checkPill').textContent=done+' of '+boxes.length+' complete';}
-function render(){renderReadiness()}
-document.querySelectorAll('[data-task]').forEach(b=>{b.checked=!!data.tasks[b.dataset.task];b.addEventListener('change',()=>{data.tasks[b.dataset.task]=b.checked;persist();renderReadiness()})});
-$('resetTasks').addEventListener('click',()=>{if(!confirm('Reset all matchday checklist tasks?'))return;data.tasks={};document.querySelectorAll('[data-task]').forEach(b=>b.checked=false);persist();renderReadiness()});
-$('notes').value=data.notes||'';$('notes').addEventListener('input',()=>{data.notes=$('notes').value;persist();$('notesStatus').textContent='Saved on this device.'});
 $('exportBackup').addEventListener('click',()=>download('red-ticket-pro-backup.json',JSON.stringify(data,null,2),'application/json'));
 $('importButton').addEventListener('click',()=>$('importFile').click());
-$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||!Array.isArray(v.plans)||typeof v.tasks!=='object')throw new Error('Invalid backup');if(!confirm('Replace your saved data with this backup?'))return;data={...defaults,...v,tasks:v.tasks||{},plans:v.plans.filter(p=>p&&typeof p.name==='string'&&typeof p.date==='string')};persist();renderRegs();$('notes').value=data.notes||'';document.querySelectorAll('[data-task]').forEach(b=>b.checked=!!data.tasks[b.dataset.task]);render();alert('Backup restored.')}catch{alert('Could not restore that file. Please choose a RED TICKET PRO backup.')}finally{e.target.value=''}});
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||!Array.isArray(v.plans)||typeof v.tasks!=='object')throw new Error('Invalid backup');if(!confirm('Replace your saved data with this backup?'))return;data={...defaults,...v,tasks:v.tasks||{},plans:v.plans.filter(p=>p&&typeof p.name==='string'&&typeof p.date==='string')};persist();renderRegs();alert('Backup restored.')}catch{alert('Could not restore that file. Please choose a RED TICKET PRO backup.')}finally{e.target.value=''}});
 function network(){const online=navigator.onLine;$('networkStatus').textContent=online?'Online':'Offline mode';$('networkDot').classList.toggle('off',!online)}window.addEventListener('online',network);window.addEventListener('offline',network);network();
 $('todayLabel').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'}).format(new Date())+' · UK time';
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-render();
 
 
 async function loadFixtures(){
