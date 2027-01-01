@@ -1,0 +1,7 @@
+{
+ "liverpool-v-crystal-palace-2026-27": {"status": "yes", "note": "You can register for the Additional Members Sale (All Red membership, no credits needed).", "closes": "2027-01-05 10:00"},
+ "liverpool-champions-league-internazionale-202627": {"status": "maybe", "note": "Only if you registered by 10:00 on 22 Dec. You have no European away credits."},
+ "liverpool-v-crystal-palace-english-league-cup-20270113": {"status": "maybe", "note": "Only if you registered by 09:00 on 24 Dec. Your credits don't count for the League Cup sales."},
+ "manchester-united-v-liverpool-english-premier-league-20270124": {"status": "no", "note": "Needs 11 or more away league credits from 2025/26."},
+ "nottingham-forest-v-liverpool-english-fa-cup-20270109": {"status": "no", "note": "Needs 2 or more FA Cup away credits."}
+}
