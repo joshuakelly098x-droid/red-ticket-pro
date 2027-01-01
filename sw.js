@@ -1,9 +1,9 @@
-const CACHE='red-ticket-pro-v5';
+const CACHE='red-ticket-pro-v19';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 // Cached if present; a missing icon must not stop the worker installing.
 const OPTIONAL=['./icon-180.png','./icon-512.png'];
 
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS).then(()=>Promise.allSettled(OPTIONAL.map(url=>cache.add(url))))).then(()=>self.skipWaiting())));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))).then(()=>Promise.allSettled(OPTIONAL.map(url=>cache.add(url))))).then(()=>self.skipWaiting())));
 
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 
@@ -23,7 +23,8 @@ self.addEventListener('fetch',event=>{
   if(req.mode==='navigate'){
     const home=new URL('./',self.location).pathname;
     const isHome=url.pathname===home||url.pathname===home+'index.html';
-    event.respondWith(fetch(req).then(response=>{
+    // Always ask the server, so a new version shows straight away.
+    event.respondWith(fetch(req.url,{cache:'no-cache'}).then(response=>{
       if(isHome)save(event,'./index.html',response);
       return response;
     }).catch(()=>caches.match('./index.html').then(c=>c||Response.error())));
