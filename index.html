@@ -109,6 +109,8 @@ footer{opacity:.7}
 <div id="fixtureFeed" aria-live="polite"><p class="empty">Loading official fixtures…</p></div>
 <p class="note">Ticket sale windows, eligibility and seat availability are not guaranteed by a fixture listing. Use each official ticket link for the latest match-specific sale information. This app does not purchase tickets or monitor individual seats.</p></section>
 
+<section class="panel"><h2>Test everything</h2><p class="section-hint">Checks the app's data, the hourly checker and your membership settings.</p><button type="button" id="runTests">Run test</button><div id="testResults" aria-live="polite"></div><p class="note">To test phone alerts too, open the checker below and tap Run workflow. A test message should reach your phone within a few minutes.</p><a class="btn secondary" href="https://github.com/joshuakelly098x-droid/red-ticket-pro/actions/workflows/ticket-alerts.yml" target="_blank" rel="noopener">Test phone alerts</a></section>
+
 <section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
 <a class="btn secondary" href="https://ticketing.liverpoolfc.com/" target="_blank" rel="noopener">Ticketing Login</a>
@@ -309,6 +311,26 @@ else add('small','Enter your '+(key||'match')+' credits above to count this one.
 const checkedLine=document.createElement('small');checkedLine.style.display='block';checkedLine.style.margin='8px 0';
 async function loadChecked(){try{const r=await fetch('https://api.github.com/repos/joshuakelly098x-droid/red-ticket-pro/actions/workflows/ticket-alerts.yml/runs?status=success&per_page=1',{cache:'no-store'});if(!r.ok)return;const at=new Date((await r.json()).workflow_runs[0].updated_at),old=Date.now()-at>6*3600000;checkedLine.textContent=(old?'⚠️ ':'✓ ')+'Club site last checked '+fmt(at)+(old?'. Check the club site yourself.':'')}catch{}}
 $('nextPanel').before(checkedLine,ticketsPanel);renderTickets();loadChecked();setInterval(loadChecked,600000);
+// --- Test everything ---
+async function runTests(){const button=$('runTests'),box=$('testResults');button.disabled=true;button.textContent='Testing…';box.innerHTML='';
+const RAW='https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/',API='https://api.github.com/repos/joshuakelly098x-droid/red-ticket-pro/';
+const get=async url=>{const r=await fetch(url+(url.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+const hoursSince=t=>(Date.now()-new Date(t))/3600000,ago=t=>{const h=hoursSince(t);return h<1?'less than an hour ago':Math.round(h)+' hour(s) ago'};
+const checks=[
+['Fixtures',async()=>{const f=await get('./fixtures.json');if(!f.matches?.length)return['❌','No fixtures in the feed.'];return[hoursSince(f.updatedAt)<6?'✅':'⚠️',f.matches.length+' fixtures, updated '+ago(f.updatedAt)+'.']}],
+['Sale dates',async()=>{const a=await get(RAW+'alerts.json');return Array.isArray(a)?['✅','List loaded ('+a.length+' matches).']:['❌','The list is not readable.']}],
+['Sale conditions',async()=>{const c=Object.values(await get(RAW+'conditions.json'));if(!c.length)return['❌','No club pages have been read.'];const last=c.map(x=>x.read).filter(Boolean).sort().pop();return[hoursSince(last)<13?'✅':'⚠️',c.length+' club pages, last read '+ago(last)+'.']}],
+['Your rules',async()=>{await get(RAW+'rules.json');return['✅','Loaded.']}],
+['Hourly checker',async()=>{const run=(await get(API+'actions/workflows/ticket-alerts.yml/runs?status=completed&per_page=1')).workflow_runs[0];if(run.conclusion!=='success')return['❌','The last run failed, '+ago(run.updated_at)+'.'];return[hoursSince(run.updated_at)<6?'✅':'⚠️','Last run worked, '+ago(run.updated_at)+'.']}],
+['Club site',async()=>{const open=await get(API+'issues?state=open&labels=checker-broken');return open.length?['❌',open[0].body]:['✅','No problem reported.']}],
+['Membership on this phone',async()=>{if(!profile.type)return['⚠️','Not filled in.'];if(profile.type==='none')return['✅','Filled in.'];const filled=Object.values(profile.credits||{}).filter(v=>v!=='').length;return filled<8?['⚠️',(8-filled)+' credit box(es) empty. Put 0 where you have none.']:['✅','All filled in. This cannot check the copy saved in GitHub.']}],
+['Saving on this phone',async()=>{localStorage.setItem('red-ticket-test','1');localStorage.removeItem('red-ticket-test');return['✅','Works.']}]];
+const results=await Promise.all(checks.map(async([name,check])=>{try{return[name,...await check()]}catch{return[name,'⚠️','Couldn\'t check. Try again in a while.']}}));
+const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
+const bad=results.filter(r=>r[1]!=='✅').length;line('h3',bad?bad+' thing(s) to look at':'Everything checked is working').style.marginTop='14px';
+results.forEach(([name,icon,text])=>{const row=line('div',icon+' '+name+': '+text);row.className='item'});
+button.disabled=false;button.textContent='Run test again'}
+$('runTests').addEventListener('click',runTests);
 // --- Tabs ---
 (()=>{const icon={Home:'M3 11l9-7 9 7M5 10v10h14V10',Sales:'M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4zM14 7v10',Fixtures:'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',Me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6'};
 const main=document.querySelector('main'),tabOf=el=>el===$('nextPanel')||el===ticketsPanel||el===checkedLine?'Home':el.id==='upcomingFixtures'?'Fixtures':el.querySelector('#sales,#regs')?'Sales':'Me';
