@@ -1,4 +1,4 @@
-const CACHE='red-ticket-pro-v6';
+const CACHE='red-ticket-pro-v7';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 const OPTIONAL=['./icon-180.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS).then(()=>Promise.allSettled(OPTIONAL.map(url=>cache.add(url))))).then(()=>self.skipWaiting())));
