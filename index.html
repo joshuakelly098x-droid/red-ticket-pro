@@ -33,6 +33,28 @@ form button{width:100%;margin-top:13px}.row{display:flex;align-items:center;just
 .empty{color:var(--muted);font-size:13px;padding:6px 0}.hidden{display:none!important}.two-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.section-hint{font-size:12px;color:var(--muted);margin:-5px 0 10px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 8px}
 @media(max-width:420px){main{padding-left:12px;padding-right:12px}.grid2{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:8px}.stat b{font-size:18px}.links{grid-template-columns:1fr 1fr}}
+
+/* Refreshed look */
+:root{--bg:#0d0d11;--panel:#17171d;--line:#2a2a33;--muted:#a6a6b4}
+body{background:linear-gradient(180deg,#3a0d14 0,#0d0d11 280px) no-repeat,#0d0d11}
+header{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;text-align:left;padding:8px 2px 4px}
+.crest{grid-row:span 2;width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#e52a31,#8e0d13);font-size:0;box-shadow:0 6px 18px #d7192055}
+.crest::after{content:"RT";display:grid;place-items:center;height:100%;font-size:18px;font-weight:900;letter-spacing:.5px}
+h1{font-size:22px;margin:0;letter-spacing:.5px}.sub{margin:0;font-size:12px}.topline{grid-column:1/-1;justify-content:flex-start;margin-top:10px}
+h2{font-size:17px;letter-spacing:-.2px}
+.panel{background:var(--panel);border-radius:20px;padding:18px 16px;margin:14px 0;box-shadow:none}
+#nextPanel{background:linear-gradient(150deg,#8f121c,#3b0f16 75%);border-color:#a8333d}
+.step{display:block;color:#fff;text-decoration:none;border-radius:14px;padding:12px 14px;margin-top:8px;background:#00000040}
+.step.main{background:#fff;color:#17171d;padding:16px}.step b{display:block;line-height:1.3}.step.main b{font-size:19px}.step span{display:block;font-size:13px;opacity:.8;margin-top:3px}
+.step em{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px;color:#ffc2c6}.step.main em{color:#b3121b}
+#sales>.item,#regs>.item,#fixtureFeed .item,.panel .item{background:#1f1f27;border:1px solid var(--line);border-radius:15px;padding:14px;margin-top:10px}
+.item-title{font-size:16px;line-height:1.3;margin-bottom:4px}
+#sales .item>div[style]{border-top:1px solid var(--line);padding-top:12px}
+.badge{display:inline-block;border-radius:99px;padding:3px 10px;margin:5px 0;font-size:12px;font-weight:750;background:#2c2c36}
+.badge.yes{background:#17432c;color:#a9f0c7}.badge.no{background:#43191e;color:#ffb3b8}.badge.maybe{background:#45340f;color:#ffdd95}
+details summary{cursor:pointer;color:#ff9aa0;font-size:13px;padding:6px 0}
+a.btn,button{border-radius:12px}.item-actions{gap:8px;margin-top:12px}.item-actions .btn,.item-actions button{min-height:40px;padding:9px 13px;font-size:13px}
+.fx-status{margin-top:8px!important;color:#fff!important}
 </style>
 </head>
 <body><main>
@@ -156,7 +178,8 @@ const closes=closesAt(s.url),done=!!data.registered?.[s.url],name=rule?.name||s.
 if(s.kind==='register'){if(done||(closes&&closes<=now))return;if(s.when<=now&&!closes)return;steps.set(s.url,{status,url:s.url,when:s.when<=now?closes:s.when,text:s.when<=now?'Register now for '+name+'. Closes '+day(closes)+'.':'Register for '+name+': opens '+day(s.when)+(closes?', closes '+day(closes):'')+'.'})}
 else if(s.when>now)steps.set(s.url,{status,url:s.url,when:s.when,text:name+': sale opens '+day(s.when)+'.'})});
 const all=[...steps.values()].sort((a,b)=>a.when-b.when),main=all.find(x=>x.status==='yes'),rest=all.filter(x=>x!==main).slice(0,3);box.innerHTML='';$('nextPanel').classList.toggle('hidden',!all.length);
-const line=(x,big)=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.style.color='#fff';a.style.display='block';a.style.marginTop='10px';if(big)a.style.fontWeight='700';const note=x.status==='maybe'?'Check you can (you may need to have registered): ':x.status?'':'Check you can apply: ';a.textContent=note+x.text+' →';box.append(a)};
+const line=(x,big)=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.className='step'+(big?' main':'');const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;a.append(e)};const cut=x.text.indexOf(': opens')>-1?x.text.indexOf(': opens'):x.text.indexOf(': sale opens')>-1?x.text.indexOf(': sale opens'):x.text.indexOf('. Closes');
+el('em',big?'Your next move':x.status==='maybe'?'Check you can':x.status?'Also coming':'Check you can apply');el('b',cut>0?x.text.slice(0,cut).replace(/^Register (now )?for /,''):x.text);if(cut>0){const rest=x.text.slice(cut+2);el('span',(x.text.startsWith('Register')?'Registration ':'')+rest.charAt(0).toLowerCase().concat(rest.slice(1)))}box.append(a)};
 if(main)line(main,true);rest.forEach(x=>line(x,false))}
 function renderSales(){if(!lastLoaded)return;renderNext();decorateFixtures();const box=$('sales'),upcoming=sales.filter(s=>s.when>new Date()&&canShow(s)&&canUse(s)&&($('women').checked||!/women/i.test(s.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
 if(!upcoming.length){box.innerHTML='<p class="empty">No upcoming sale dates found. Check the official site too.</p>';return}
@@ -165,7 +188,7 @@ const groups=new Map();upcoming.forEach(s=>{if(!groups.has(s.url))groups.set(s.u
 [...groups.values()].slice(0,6).forEach(list=>{const url=list[0].url,rule=ruleFor(url);const add=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el};const item=add('div','item','');const old=staleText(url.split('/').pop());item.append(add('div','item-title',rule?.name||[list[0].name,conditions[url.split('/').pop()]?.competition].filter(Boolean).join(' · ')),add('small','',ruleText(url)));if(old)item.append(add('small','',old));
 list.forEach(s=>{const row=add('div','',''),head=add('strong','',s.when.toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+s.label);row.style.marginTop='12px';head.style.display='block';row.append(head,add('small','',countdown(s.when)));const found=conditions[url.split('/').pop()]?.sales?.[s.key];
 if(!found){const typed=rule?.times?.[s.key];row.append(add('small','',typed?'Typed in on 1 Jan, not read automatically: '+typed:'Conditions not read yet. Check the official page.'))}
-(found||[]).forEach(c=>{const who=add('strong','',c.title);who.style.display='block';who.style.marginTop='6px';const more=add('details','',''),text=add('small','',c.details),id=url+s.key+c.title;text.style.whiteSpace='pre-line';text.style.display='block';more.append(add('summary','','Full details'),text);more.open=openDetails.has(id);more.addEventListener('toggle',()=>more.open?openDetails.add(id):openDetails.delete(id));const v=verdict(c,s),mine=add('small','',v?v.join(' '):'');mine.style.display='block';mine.style.fontWeight='700';row.append(who,mine,add('small','',c.summary),more)});item.append(row)});
+(found||[]).forEach(c=>{const who=add('strong','',c.title);who.style.display='block';who.style.marginTop='6px';const more=add('details','',''),text=add('small','',c.details),id=url+s.key+c.title;text.style.whiteSpace='pre-line';text.style.display='block';more.append(add('summary','','Full details'),text);more.open=openDetails.has(id);more.addEventListener('toggle',()=>more.open?openDetails.add(id):openDetails.delete(id));const v=verdict(c,s),mine=add('span',v?'badge '+({'✅':'yes','⛔':'no','❓':'maybe'}[v[0]]):'',v?v.join(' '):'');row.append(who,mine);if(v?.[0]!=='⛔')row.append(add('small','',c.summary));row.append(more)});item.append(row)});
 const link=add('a','','Open the official ticket page →');link.href=url;link.target='_blank';link.rel='noopener';link.style.color='#fff';const small=add('small','','');small.append(link);const actions=add('div','item-actions','');actions.append(makeButton('Add '+(list.length>1?'these times':'this')+' to calendar','secondary',()=>exportSales(list)));item.append(small,actions);box.append(item)})}
 function showIssues(issues,at){
 const nextRegs=issues.flatMap(i=>{const m=(i.body||'').match(/<!-- allreg: (\d{4}-\d\d-\d\d \d\d:\d\d) -->/),u=(i.body||'').match(/https:\/\/www\.liverpoolfc\.com\/tickets\/\S+/);return m&&u?[{title:i.title,name:fixtureName(i.title),url:u[0],when:ukDate(m[1])}]:[]});
