@@ -93,6 +93,7 @@ async function loadFixtures(){
   if(!response.ok)throw new Error('Feed not published yet');
   const feed=await response.json();
   if(!Array.isArray(feed.matches)||!feed.matches.length)throw new Error('No fixtures in feed yet');
+  fixtures=feed.matches;renderRegs();
   box.innerHTML='';
   const upcoming=feed.matches.filter(m=>m.date&&new Date(m.date)>=new Date(Date.now()-86400000)).sort((a,b)=>new Date(a.date)-new Date(b.date));
   if(!upcoming.length){box.textContent='No upcoming fixtures found in the latest official feed.';return}
@@ -119,7 +120,13 @@ $('refreshFixtures').addEventListener('click',loadFixtures);
 loadFixtures();
 
 let sales=[],regs=[],lastLoaded=null;
-function renderRegs(){if(!lastLoaded)return;const box=$('regs'),list=regs.filter(r=>r.when>Date.now()-7*86400000&&($('women').checked||!/women/i.test(r.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
+let fixtures=[];
+function matchDay(r){const d=r.title.match(/(20\d\d)(\d\d)(\d\d)/);if(d)return new Date(d[1]+'-'+d[2]+'-'+d[3]+'T23:59:00Z');
+const saved=data.matchDates?.[r.url];const f=fixtures.find(m=>m.name===r.name&&m.competition==='Premier League'&&new Date(m.date)>r.when);
+if(f){const end=new Date(new Date(f.date).getTime()+3*3600000);if(saved!==end.toISOString()){data.matchDates=data.matchDates||{};data.matchDates[r.url]=end.toISOString();persist()}return end}
+return saved?new Date(saved):null}
+function showReg(r){const end=matchDay(r);if(end&&end<new Date())return false;const days=data.registered?.[r.url]?(end?Infinity:45):7;return r.when>Date.now()-days*86400000}
+function renderRegs(){if(!lastLoaded)return;const box=$('regs'),list=regs.filter(r=>showReg(r)&&($('women').checked||!/women/i.test(r.title))).sort((a,b)=>a.when-b.when);box.innerHTML='';
 if(!list.length){box.innerHTML='<p class="empty">No confirmed All Members registration found.</p>';return}
 list.forEach(r=>{const item=document.createElement('div');item.className='item';const title=document.createElement('div');title.className='item-title';title.textContent=r.name;const meta=document.createElement('small');meta.textContent=(r.when>new Date()?'Opens ':'Opened ')+fmt(r.when);const actions=document.createElement('div');actions.className='item-actions';const link=document.createElement('a');link.className='btn';link.target='_blank';link.rel='noopener';const confirmBtn=makeButton('I\'ve registered','secondary',()=>{data.registered=data.registered||{};data.registered[r.url]=new Date().toISOString();persist();paint()});const undo=makeButton('Undo','secondary',()=>{delete data.registered?.[r.url];delete data.opened?.[r.url];persist();paint()});const state=document.createElement('small');
 const paint=()=>{const open=r.when<=new Date(),on=!!data.registered?.[r.url],seen=!!data.opened?.[r.url];link.textContent=on?'✓ Registered':open?'Register':'Not open yet';if(open||on){link.href=r.url;link.removeAttribute('aria-disabled');link.style.opacity=''}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.style.opacity='.5'}link.style.background=on?'#24563b':'';state.textContent=!on&&seen?'Link opened. Not marked as registered yet.':'';confirmBtn.classList.toggle('hidden',on||!open);undo.classList.toggle('hidden',!on)};
