@@ -6,7 +6,7 @@ on:
   push:
     paths: ["alerts/**", ".github/workflows/ticket-alerts.yml"]
 permissions:
-  contents: read
+  contents: write
   issues: write
 concurrency: ticket-alerts
 jobs:
@@ -19,3 +19,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      - name: Save the list for the app
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          url = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"] + "/issues?state=all&labels=ticket-alert&per_page=100&sort=updated"
+          req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "Accept": "application/vnd.github+json"})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              issues = json.load(r)
+          keep = [{k: i[k] for k in ("number", "title", "body")} for i in issues if i["user"]["login"] == "github-actions[bot]"]
+          keep.sort(key=lambda i: i["number"])
+          with open("alerts.json", "w") as f:
+              json.dump(keep, f, indent=1)
+          PY
+          git add alerts.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update ticket alerts list"
+          git pull --rebase
+          git push
