@@ -336,7 +336,7 @@ const TOPIC_KEY='red-ticket-ntfy';
 function askTopic(){const typed=prompt('Your ntfy topic name (shown at the top of the ntfy app)');if(typed===null)return null;const topic=typed.replace(/\s/g,'').replace(/^(https?:\/\/)?ntfy\.sh\//i,'').replace(/\/+$/,'');if(!/^[-_A-Za-z0-9]{1,64}$/.test(topic)){$('alertResult').textContent='⚠️ That doesn\'t look like a topic name. Use the full name, with no spaces.';return null}try{localStorage.setItem(TOPIC_KEY,topic)}catch{}return topic}
 async function sendTestAlert(topic){if(!topic)return;const out=$('alertResult');$('testAlert').disabled=true;out.textContent='Sending…';
 try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic,title:'RED TICKET PRO test',message:'Phone alerts are working.',priority:4})});if(!r.ok)throw new Error(r.status);out.textContent='✅ Sent to '+topic+'. It should reach your phone in a few seconds. If not, check the topic matches your ntfy app.'}
-catch{out.textContent='❌ Couldn\'t send. Check your connection and try again in a minute.'}
+catch(e){out.textContent=/^\d+$/.test(e.message)?'❌ ntfy refused the message (error '+e.message+(e.message==='429'?', too many messages).':').'):'❌ This phone couldn\'t reach ntfy.sh. A VPN, ad blocker or weak signal can cause this.'}
 $('testAlert').disabled=false}
 $('testAlert').addEventListener('click',()=>{let topic=null;try{topic=localStorage.getItem(TOPIC_KEY)}catch{}sendTestAlert(topic||askTopic())});
 $('changeTopic').addEventListener('click',()=>sendTestAlert(askTopic()));
