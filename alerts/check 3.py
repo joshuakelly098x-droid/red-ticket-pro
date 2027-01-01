@@ -185,7 +185,7 @@ def main():
         seen = seen or bool(dates or allreg)
         title = "Ticket sale dates: " + name_of(path)
         old = issues.get(title)
-        if not dates and not allreg:
+        if not has_upcoming_alert(dates, allreg):
             # Empty pages mean this fixture has no upcoming ticket dates. Close the
             # old issue so it no longer appears as an active alert; a later date
             # will reopen the same issue when it is detected again.
