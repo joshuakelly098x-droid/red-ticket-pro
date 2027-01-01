@@ -105,6 +105,7 @@ footer{opacity:.7}
 <section class="panel" id="upcomingFixtures"><div class="row wrap"><h2>Live upcoming Liverpool fixtures</h2><span class="pill good">Official club feed</span></div>
 <p class="section-hint">Automatically refreshed from Liverpool FC's fixtures page. All kick-off times shown in UK time.</p>
 <div class="row wrap"><small id="fixtureUpdated" class="muted">Checking latest feed…</small><button type="button" class="secondary" id="refreshFixtures">Refresh now</button></div>
+<p class="muted hidden" id="fixtureStale" role="status"></p>
 <div id="fixtureFeed" aria-live="polite"><p class="empty">Loading official fixtures…</p></div>
 <p class="note">Ticket sale windows, eligibility and seat availability are not guaranteed by a fixture listing. Use each official ticket link for the latest match-specific sale information. This app does not purchase tickets or monitor individual seats.</p></section>
 
@@ -147,12 +148,15 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 async function loadFixtures(){
  const box=$('fixtureFeed'),status=$('fixtureUpdated');
  status.textContent='Refreshing from official fixture feed…';
+ const warn=t=>{$('fixtureStale').textContent=t;$('fixtureStale').classList.toggle('hidden',!t)};
  try{
   const response=await fetch('./fixtures.json?updated='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw new Error('Feed not published yet');
   const feed=await response.json();
   if(!Array.isArray(feed.matches)||!feed.matches.length)throw new Error('No fixtures in feed yet');
   fixtures=feed.matches;renderRegs();
+  const read=feed.updatedAt?dateOf(feed.updatedAt):null;
+  warn(!navigator.onLine||(read&&Date.now()-read>86400000)?'⚠️ These fixtures may be out of date'+(read?' (updated '+fmt(read)+')':'')+'. Check the club site.':'');
   box.innerHTML='';
   const upcoming=feed.matches.filter(m=>m.date&&new Date(m.date)>=new Date(Date.now()-86400000)).sort((a,b)=>new Date(a.date)-new Date(b.date));
   if(!upcoming.length){box.textContent='No upcoming fixtures found in the latest official feed.';return}
@@ -171,6 +175,7 @@ async function loadFixtures(){
   const stamp=feed.updatedAt?new Date(feed.updatedAt):null;
   status.textContent='Feed updated '+(stamp?new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(stamp):'recently')+' · auto refresh hourly';
  }catch(error){
+  if(box.querySelector('.item')){warn('⚠️ Couldn’t refresh fixtures. Check the club site.');return}
   status.textContent='Live feed temporarily unavailable';
   box.innerHTML='<p class="empty">The official feed has not published successfully yet. Use the live fixtures page directly while it retries.</p>';
   const a=document.createElement('a');a.href='https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures';a.target='_blank';a.rel='noopener';a.textContent='Open Liverpool FC fixtures';a.className='btn';box.append(a);
@@ -278,7 +283,7 @@ const line=document.createElement('small');line.className='fx-status';line.style
 let more=$('moreFixtures');if(!more){more=makeButton('','secondary',()=>{showEveryFixture=!showEveryFixture;decorateFixtures()});more.id='moreFixtures';box.after(more)}
 more.textContent=showEveryFixture?'Show next 5 only':'Show all '+items.length+' fixtures';more.classList.toggle('hidden',items.length<=5)}
 function profilePanel(){const panel=document.createElement('section');panel.className='panel';const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent='My membership and credits';d.open=!profile.type;sum.style.fontWeight='700';d.append(sum);
-const save=()=>{try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}catch{}renderSales()};
+const save=()=>{try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}catch{}renderSales();renderRegs()};
 let grid=null;const field=(label,el)=>{const l=document.createElement('label');l.style.display='block';l.style.marginTop='10px';l.append(label+' ',el);(el.type==='number'?grid||(grid=d.appendChild(Object.assign(document.createElement('div'),{className:'form-grid'}))):d).append(l)};
 const note=document.createElement('small');note.style.display='block';note.textContent='Saved on this phone only. Tick what applies, and leave a credit box empty if you are not sure. For phone alerts, tap Copy below and save it in GitHub as a secret named MEMBERSHIP.';d.append(note);
 const type=document.createElement('select');[['','Choose…'],['member','All Red member'],['season','Season ticket holder'],['none','Neither']].forEach(([v,x])=>type.add(new Option(x,v)));type.value=profile.type;type.onchange=()=>{profile.type=type.value;save()};field('I am:',type);
@@ -296,7 +301,7 @@ function ticketButtons(item,date){item.querySelector('.fx-result')?.remove();con
 const ticketsPanel=document.createElement('section');ticketsPanel.className='panel hidden';
 function renderTickets(){const all=Object.entries(data.tickets||{}).sort((a,b)=>new Date(a[0])-new Date(b[0])),got=all.filter(x=>x[1].result==='got');ticketsPanel.classList.toggle('hidden',!all.length);ticketsPanel.innerHTML='';if(!all.length)return;
 const add=(tag,text,parent=ticketsPanel)=>{const el=document.createElement(tag);el.textContent=text;if(tag==='small')el.style.display='block';parent.append(el);return el};add('h2','My tickets');add('small','Got '+got.length+' · Missed '+(all.length-got.length));
-got.forEach(([date,t])=>{const when=new Date(date),past=Date.now()-when>3*3600000;if(past&&t.credited)return;const item=add('div','');item.className='item';add('div',t.name,item).className='item-title';const today=when.toDateString()===new Date().toDateString();add('small',(today?'MATCH DAY · ':'')+fmt(when)+(past?'':' · '+countdown(when)),item);add('small',[t.competition,t.venue].filter(Boolean).join(' · '),item);
+got.forEach(([date,t])=>{const when=new Date(date),past=Date.now()-when>3*3600000;if(past&&t.credited)return;const item=add('div','');item.className='item';add('div',t.name,item).className='item-title';const ukDay=d=>d.toLocaleDateString('en-GB',{timeZone:'Europe/London'}),today=ukDay(when)===ukDay(new Date());add('small',(today?'MATCH DAY · ':'')+fmt(when)+(past?'':' · '+countdown(when)),item);add('small',[t.competition,t.venue].filter(Boolean).join(' · '),item);
 const url=matchTicketUrl({date});if(url&&!past){const a=add('a','Match ticket page →',item);a.href=url;a.target='_blank';a.rel='noopener';a.style.color='#fff'}
 if(past){const comp={'Premier League':'League','Carabao Cup':'League Cup','FA Cup':'FA Cup','Champions League':'European','Europa League':'European'}[t.competition],key=comp&&comp+(t.name.startsWith('Liverpool v')?' home':' away'),have=profile.credits[key];
 if(key&&have!==undefined&&have!=='')item.append(makeButton('I went: add 1 '+key+' credit','secondary',()=>{profile.credits[key]=String(+have+1);t.credited=true;try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}catch{}persist();alert('Added. Copy your details again and update the MEMBERSHIP secret for phone alerts.');location.reload()}));
@@ -312,6 +317,7 @@ const show=name=>{parts.forEach(el=>el.classList.toggle('off-tab',tabOf(el)!==na
 Object.entries(icon).forEach(([name,d])=>{const b=makeButton('','',()=>show(name));b.className='';b.dataset.tab=name;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';b.append(name);nav.append(b)});document.body.append(nav);let first='Home';try{first=sessionStorage.getItem('tab')||'Home'}catch{}show(icon[first]?first:'Home')})();
 loadRules();loadConditions();loadSales();
 setInterval(loadRules,600000);setInterval(loadConditions,600000);setInterval(loadSales,600000);setInterval(()=>{if(sales.length)renderSales();if(regs.length)renderRegs()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadSales()});
+setInterval(loadFixtures,600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadSales();loadFixtures()}});
 </script>
 </body></html>
