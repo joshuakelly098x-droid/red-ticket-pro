@@ -105,7 +105,7 @@ async function loadFixtures(){
    const meta=document.createElement('small');meta.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(when)+' · '+countdown(when);
    const details=document.createElement('small');details.textContent=[m.competition,m.venue].filter(Boolean).join(' · ')||'Liverpool FC first team';
    const actions=document.createElement('div');actions.className='item-actions';
-   const ticket=document.createElement('a');ticket.className='btn';ticket.href=m.ticketUrl||'https://www.liverpoolfc.com/tickets';ticket.target='_blank';ticket.rel='noopener';ticket.textContent='Official ticket information';
+   const ticket=document.createElement('a');ticket.className='btn';ticket.href=matchTicketUrl(m)||m.ticketUrl||'https://www.liverpoolfc.com/tickets';ticket.dataset.kickoff=m.date;ticket.target='_blank';ticket.rel='noopener';ticket.textContent='Official ticket information';
    const match=document.createElement('a');match.className='btn secondary';match.href=m.url||'https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures';match.target='_blank';match.rel='noopener';match.textContent='Match centre';
    actions.append(ticket,match);item.append(title,meta,details,actions);box.append(item);
   });
@@ -124,7 +124,10 @@ let sales=[],regs=[],lastLoaded=null;
 let fixtures=[],rules={},conditions={};
 const openDetails=new Set();
 try{conditions=JSON.parse(localStorage.getItem('red-ticket-conditions'))||{}}catch{}
-async function loadConditions(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/conditions.json?t='+Date.now(),{cache:'no-store'});if(r.ok){conditions=await r.json();try{localStorage.setItem('red-ticket-conditions',JSON.stringify(conditions))}catch{}renderSales()}}catch{}}
+function kickoffKey(date){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(date)).map(x=>[x.type,x.value]));return +p.day+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][p.month-1]+' '+p.hour+':'+p.minute}
+function matchTicketUrl(m){const key=kickoffKey(m.date),found=Object.entries(conditions).filter(([slug,c])=>c.kickoff===key&&!/women/.test(slug));return found.length===1?'https://www.liverpoolfc.com/tickets/match/'+found[0][0]:null}
+function linkFixtures(){document.querySelectorAll('a[data-kickoff]').forEach(a=>{const url=matchTicketUrl({date:a.dataset.kickoff});if(url)a.href=url})}
+async function loadConditions(){try{const r=await fetch('https://raw.githubusercontent.com/joshuakelly098x-droid/red-ticket-pro/main/conditions.json?t='+Date.now(),{cache:'no-store'});if(r.ok){conditions=await r.json();try{localStorage.setItem('red-ticket-conditions',JSON.stringify(conditions))}catch{}renderSales();linkFixtures()}}catch{}}
 const ruleFor=url=>rules[url.split('/').pop()];
 const canShow=r=>$('showAll').checked||ruleFor(r.url)?.status!=='no';
 const canUse=s=>$('showAll').checked||!ruleFor(s.url)?.skip?.includes(s.key);

@@ -53,5 +53,13 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(len(calls), 7)
 
 
+
+
+class PageEntryTest(unittest.TestCase):
+    def test_reads_kickoff_and_competition_from_the_header(self):
+        page = "Back 20:00 / WED 13 JAN Liverpool Crystal Palace Anfield Carabao Cup USEFUL INFORMATION"
+        self.assertEqual(checker.page_entry(page, {}), {"kickoff": "13 JAN 20:00", "competition": "Carabao Cup"})
+
+
 if __name__ == "__main__":
     unittest.main()

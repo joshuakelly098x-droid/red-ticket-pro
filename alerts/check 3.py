@@ -54,6 +54,18 @@ def all_members_registration(text):
 
 COMPETITION = re.compile(r"\bBack \d\d:\d\d / \w{3} \d{1,2} \w{3} .{0,120}?\b(Premier League|Carabao Cup|Champions League|Europa League|FA Cup|Community Shield|Super League|Friendly)\b", re.I)
 
+KICKOFF = re.compile(r"\bBack (\d\d:\d\d) / \w{3} (\d{1,2}) (\w{3})\b")
+
+def page_entry(page, sales):
+    """What the app needs from one match page: kick-off (to match the fixture list), competition and sales."""
+    entry = {"sales": sales} if sales else {}
+    kickoff, comp = KICKOFF.search(page), COMPETITION.search(page)
+    if kickoff:
+        entry["kickoff"] = f"{int(kickoff[2])} {kickoff[3].upper()} {kickoff[1]}"
+    if comp:
+        entry["competition"] = comp.group(1)
+    return entry
+
 def summary_of(details):
     """The facts that decide whether to act: closing time, guarantee and who may buy. Quoted from the club."""
     flat = " ".join(details.split())
@@ -298,9 +310,9 @@ def main():
             failed += 1
             continue
         print(path, dates)
-        sales, comp = sale_conditions(raw, now), COMPETITION.search(page)
+        sales = sale_conditions(raw, now)
         print(path, "conditions read for", len(sales), "times")
-        conditions[path.rsplit("/", 1)[1]] = {"competition": comp.group(1), "sales": sales} if sales and comp else {"sales": sales} if sales else {}
+        conditions[path.rsplit("/", 1)[1]] = page_entry(page, sales)
         # Ignore historical registration timestamps: only future dates keep an alert open.
         if allreg and dt.datetime.strptime(allreg, "%Y-%m-%d %H:%M") < now:
             allreg = ""
