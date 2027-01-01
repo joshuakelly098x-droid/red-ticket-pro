@@ -1,0 +1,238 @@
+"""Open a GitHub issue when liverpoolfc.com lists a new ticket sale date."""
+import datetime as dt, html, json, os, re, sys, time, urllib.request
+from zoneinfo import ZoneInfo
+
+SITE = "https://www.liverpoolfc.com"
+LISTS = ["/tickets", "/tickets/tickets-availability"]
+LINK = re.compile(r"/tickets/(?:match|tickets-availability)/[a-z0-9-]+")
+SALE = re.compile(r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]* (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4}),? (\d{1,2})(?:[:.](\d{2})\s?([ap]m)?|\s?([ap]m))", re.I)
+KIND = re.compile(r"register|registration|on sale|ticket sale", re.I)
+MEMBERS = re.compile(r"(?:additional|all) members[\u2019']? sale|all red members sale", re.I)
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "red-ticket-pro-alerts (personal fan project)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+def text_of(page):
+    page = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+def sale_dates(text, now):
+    found = set()
+    for m in SALE.finditer(text):
+        day, mon, year, hour, minute, half, bare = m.groups()
+        hour, half = int(hour), (half or bare or "").lower()
+        if half == "pm" and hour < 12:
+            hour += 12
+        elif half == "am" and hour == 12:
+            hour = 0
+        try:
+            when = dt.datetime(int(year), MONTHS.index(mon.lower()) + 1, int(day), hour, int(minute or 0))
+        except ValueError:
+            continue
+        labels = KIND.findall(text[max(0, m.start() - 60):m.start()])
+        kind = "date" if not labels else "register" if labels[-1].lower().startswith("regist") else "sale"
+        if when >= now:
+            found.add(when.strftime("%Y-%m-%d %H:%M ") + kind)
+    return sorted(found)
+
+def all_members_registration(text):
+    """Latest listed opening time of the All Members sale registration, or "" if none is listed."""
+    found, dates = [], list(SALE.finditer(text))
+    for i, m in enumerate(dates):
+        labels = KIND.findall(text[max(0, m.start() - 60):m.start()])
+        if not labels or not labels[-1].lower().startswith("regist"):
+            continue
+        stop = dates[i + 1].start() if i + 1 < len(dates) else len(text)
+        if not MEMBERS.search(text[m.end():min(stop, m.end() + 300)]):
+            continue
+        when = sale_dates("register " + m.group(0), dt.datetime.min)
+        found += [d[:16] for d in when]
+    return max(found, default="")
+
+def name_of(path):
+    slug = path.rsplit("/", 1)[1]
+    return slug.replace("-", " ").title().replace(" V ", " v ")
+
+def api(method, path, body=None):
+    req = urllib.request.Request(
+        "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"] + path,
+        data=json.dumps(body).encode() if body else None, method=method,
+        headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+def notify(title, message, link, at=None):
+    """Push to the phone through ntfy. Does nothing until the NTFY_TOPIC secret is set."""
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if not topic:
+        return False
+    body = {"topic": topic, "title": title, "message": message, "click": link, "priority": 4}
+    if at:
+        body["delay"] = str(at)  # ntfy holds the message until this Unix time (3 days at most)
+    req = urllib.request.Request("https://ntfy.sh/", data=json.dumps(body).encode(), method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30):
+            print("Phone notification scheduled" if at else "Phone notification sent")
+            return True
+    except Exception as e:
+        print(f"Phone notification failed: {type(e).__name__}")
+        return False
+
+def remind(name, date, link, now):
+    """Schedule a phone alert 15 minutes before a listed time. False means try again next run."""
+    when = dt.datetime.strptime(date[:16], "%Y-%m-%d %H:%M")
+    send = when - dt.timedelta(minutes=15)
+    if send - now > dt.timedelta(hours=71):
+        return False
+    at = None
+    if send - now > dt.timedelta(minutes=1):
+        at = int(send.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
+    what = {"register": "Registration opens", "sale": "Sale opens"}.get(date[17:], "Ticket time")
+    return notify(name, f"{what} at {when:%H:%M} UK on {when:%a %d %b}. Tap to open Mail, then tap the Liverpool link.", "message://", at)
+
+def members_alerts(name, allreg, link, listed, opening, now):
+    """Alert once when an All Members registration date is listed, and once at the time it opens.
+    Returns the dates each alert has been sent for; a failed or too-early one is tried next run."""
+    if not allreg:
+        return listed, opening
+    when = dt.datetime.strptime(allreg, "%Y-%m-%d %H:%M")
+    shown = f"{when:%H:%M} UK on {when:%a %d %b}"
+    if allreg != listed and when > now:
+        if notify(name, f"All Members registration date listed: opens {shown}.", link):
+            listed = allreg
+    wait = when - now
+    if allreg != opening and dt.timedelta(hours=-1) < wait <= dt.timedelta(hours=71):
+        at = None
+        if wait > dt.timedelta(minutes=1):
+            at = int(when.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
+        if notify(name, f"All Members registration is OPEN ({shown}). Tap to register.", link, at):
+            opening = allreg
+    return listed, opening
+
+def load_rules():
+    """What the owner can buy, checked by hand. A match that isn't listed still gets every alert."""
+    try:
+        with open("rules.json") as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        print(f"Could not read rules.json: {e}")
+        return {}
+
+def timed_alert(name, date, before, message, link, now):
+    """Send (or queue with ntfy) an alert `before` the given time. False means try again next run."""
+    when = dt.datetime.strptime(date[:16], "%Y-%m-%d %H:%M")
+    send = when - before
+    if when <= now or send - now > dt.timedelta(hours=71):
+        return False
+    at = None
+    if send - now > dt.timedelta(minutes=1):
+        at = int(send.replace(tzinfo=ZoneInfo("Europe/London")).timestamp())
+    return notify(name, message.format(when=f"{when:%H:%M} UK on {when:%a %d %b}"), link, at)
+
+def health(problem):
+    """Warn once when the checker stops reading the club site, and clear the warning when it works again."""
+    open_ones = api("GET", "/issues?state=open&labels=checker-broken")
+    if problem and not open_ones:
+        if notify("Ticket checker problem", problem + " Check the club site yourself.", SITE + "/tickets"):
+            api("POST", "/issues", {"title": "Ticket checker problem", "body": problem, "labels": ["checker-broken"]})
+    elif not problem:
+        for issue in open_ones:
+            api("PATCH", f"/issues/{issue['number']}", {"state": "closed"})
+
+def all_issues():
+    page = 1
+    while True:
+        batch = api("GET", f"/issues?state=all&labels=ticket-alert&per_page=100&page={page}")
+        yield from batch
+        if len(batch) < 100:
+            return
+        page += 1
+
+def main():
+    paths = set()
+    for path in LISTS:
+        try:
+            paths |= set(LINK.findall(get(SITE + path)))
+        except Exception as e:
+            print(f"Could not read {path}: {e}")
+    if not paths:
+        health("The checker found no matches on the club site.")
+        sys.exit("No fixtures found. The club site may have changed or blocked the check. Check tickets yourself.")
+    print(f"Found {len(paths)} fixture pages")
+    issues = {i["title"]: i for i in all_issues()}
+    now, failed = dt.datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None), 0
+    rules, seen = load_rules(), False
+    for path in sorted(paths):
+        time.sleep(2)
+        try:
+            page = text_of(get(SITE + path))
+            dates, allreg = sale_dates(page, now), all_members_registration(page)
+        except Exception as e:
+            print(f"Could not read {path}: {e}")
+            failed += 1
+            continue
+        print(path, dates)
+        seen = seen or bool(dates or allreg)
+        if not dates and not allreg:
+            continue
+        title = "Ticket sale dates: " + name_of(path)
+        old = issues.get(title)
+        text = (old or {}).get("body") or ""
+        listed = set(re.findall(r"^- (\d{4}-\d\d-\d\d \d\d:\d\d \w+)", text, re.M))
+        marker = re.search(r"<!-- pushed: (.*?) -->", text)
+        pushed = set(marker.group(1).split("|")) if marker else set()
+        pending = [d for d in dates if d not in pushed]
+        marker = re.search(r"<!-- reminded: (.*?) -->", text)
+        reminded = set(marker.group(1).split("|")) if marker else set()
+        rule = rules.get(path.rsplit("/", 1)[1], {})
+        wanted = rule.get("status") != "no"
+        new = {d for d in dates if wanted and d not in reminded and remind(name_of(path), d, SITE + path, now)}
+        reminded |= new
+        marker = re.search(r"<!-- allreg: (.*?) -->", text)
+        old_allreg = marker.group(1) if marker else ""
+        allreg = allreg or old_allreg
+        marker = re.search(r"<!-- allreg_listed: (.*?) -->", text)
+        old_listed = marker.group(1) if marker else ""
+        marker = re.search(r"<!-- allreg_open: (.*?) -->", text)
+        old_open = marker.group(1) if marker else ""
+        sent_listed, sent_open = old_listed, old_open
+        if wanted:
+            sent_listed, sent_open = members_alerts(name_of(path), allreg, SITE + path, old_listed, old_open, now)
+        marker = re.search(r"<!-- daybefore: (.*?) -->", text)
+        old_day = set(marker.group(1).split("|")) - {""} if marker else set()
+        day = old_day | {d for d in dates if wanted and d not in old_day and timed_alert(
+            name_of(path), d, dt.timedelta(hours=24), "Coming up at {when}. Check you're eligible and signed in.", SITE + path, now)}
+        marker = re.search(r"<!-- closing: (.*?) -->", text)
+        old_closing = marker.group(1) if marker else ""
+        closing, closes = old_closing, rule.get("closes", "")
+        if wanted and closes and closes != old_closing and timed_alert(
+                name_of(path), closes, dt.timedelta(hours=3), "Registration closes {when}. Register now if you haven't.", SITE + path, now):
+            closing = closes
+        if (not pending and not new and listed == set(dates) and allreg == old_allreg
+                and sent_listed == old_listed and sent_open == old_open
+                and day == old_day and closing == old_closing):
+            continue
+        names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
+        summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)
+        if pending and wanted and notify(name_of(path), summary + " (UK). Tap for the official page.", SITE + path):
+            pushed |= set(pending)
+        owner = os.environ["GITHUB_REPOSITORY_OWNER"]
+        lines = "\n".join("- " + d for d in dates)
+        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->\n<!-- reminded: {'|'.join(sorted(reminded & set(dates)))} -->\n<!-- allreg: {allreg} -->\n<!-- allreg_listed: {sent_listed} -->\n<!-- allreg_open: {sent_open} -->\n<!-- daybefore: {'|'.join(sorted(day & set(dates)))} -->\n<!-- closing: {closing} -->"
+        if old:
+            api("PATCH", f"/issues/{old['number']}", {"body": body, "state": "open"})
+            if set(dates) - listed:
+                api("POST", f"/issues/{old['number']}/comments", {"body": f"@{owner} updated dates: {', '.join(dates)}\n\n{SITE}{path}"})
+        else:
+            api("POST", "/issues", {"title": title, "body": body, "labels": ["ticket-alert"]})
+    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        notify("RED TICKET PRO test", "Notifications are working. Tap to check that Mail opens.", "message://")
+    health("Every match page failed to load." if failed == len(paths) else "" if seen else "The checker found no ticket dates on any page.")
+    if failed == len(paths):
+        sys.exit("Every fixture page failed to load.")
+
+if __name__ == "__main__":
+    main()
