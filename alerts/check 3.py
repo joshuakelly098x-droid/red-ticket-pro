@@ -312,7 +312,9 @@ def main():
         print(path, dates)
         sales = sale_conditions(raw, now)
         print(path, "conditions read for", len(sales), "times")
-        conditions[path.rsplit("/", 1)[1]] = page_entry(page, sales)
+        # Rounded to six hours so the file doesn't change on every run.
+        utc = dt.datetime.now(dt.timezone.utc)
+        conditions[path.rsplit("/", 1)[1]] = {**page_entry(page, sales), "read": f"{utc:%Y-%m-%d}T{utc.hour // 6 * 6:02d}:00Z"}
         # Ignore historical registration timestamps: only future dates keep an alert open.
         if allreg and dt.datetime.strptime(allreg, "%Y-%m-%d %H:%M") < now:
             allreg = ""
