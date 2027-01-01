@@ -58,7 +58,25 @@ class RetryTest(unittest.TestCase):
 class PageEntryTest(unittest.TestCase):
     def test_reads_kickoff_and_competition_from_the_header(self):
         page = "Back 20:00 / WED 13 JAN Liverpool Crystal Palace Anfield Carabao Cup USEFUL INFORMATION"
-        self.assertEqual(checker.page_entry(page, {}), {"kickoff": "13 JAN 20:00", "competition": "Carabao Cup"})
+        self.assertEqual(checker.page_entry(page, {}), {"kickoff": "13 JAN 20:00", "competition": "Carabao Cup", "home": True})
+
+
+
+
+class MembershipTest(unittest.TestCase):
+    ENTRY = {"competition": "Carabao Cup", "home": True, "sales": {
+        "2027-01-05 15:00": [{"title": "Members with a League Cup Home Match Credit Balance of 2"}],
+        "2027-01-07 11:00": [{"title": "All Red Members who have registered"}]}}
+
+    def test_skips_only_what_is_clearly_not_for_the_owner(self):
+        profile = {"type": "member", "credits": {"League Cup home": "0"}}
+        self.assertEqual(checker.own_rule({}, self.ENTRY, profile)["skip"], ["2027-01-05 15:00"])
+
+    def test_unknown_credits_keep_the_alert(self):
+        self.assertEqual(checker.own_rule({}, self.ENTRY, {"type": "member"})["skip"], [])
+
+    def test_without_membership_the_hand_rule_stands(self):
+        self.assertEqual(checker.own_rule({"status": "no"}, self.ENTRY, {}), {"status": "no"})
 
 
 if __name__ == "__main__":
