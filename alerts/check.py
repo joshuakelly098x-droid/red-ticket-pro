@@ -97,6 +97,16 @@ def rules_out(title, entry, profile):
         return have.isdigit() and int(have) < int(need[1])
     return False
 
+def unknown_credits(title, entry, profile):
+    """True when a sale needs credits that the membership settings don't give."""
+    comp = {"Premier League": "League", "Carabao Cup": "League Cup", "FA Cup": "FA Cup",
+            "Champions League": "European", "Europa League": "European"}.get(entry.get("competition"))
+    if not re.search(r"(?i)credit balance of \d+", title):
+        return False
+    if not comp or "home" not in entry:
+        return True
+    return not str(profile.get("credits", {}).get(comp + (" home" if entry["home"] else " away"), "")).isdigit()
+
 def own_rule(rule, entry, profile):
     """The hand-checked rule, updated by what the club page and the owner's membership say."""
     sales = entry.get("sales", {})
@@ -104,7 +114,10 @@ def own_rule(rule, entry, profile):
         return rule
     out = {d for d, groups in sales.items() if all(rules_out(g["title"], entry, profile) for g in groups)}
     mine = {**rule, "skip": sorted((set(rule.get("skip", [])) - set(sales)) | out)}
-    if rule.get("status") == "no" and set(sales) - out:
+    # A blank credit box is not a reason to overturn a hand-checked "no".
+    known = [d for d, groups in sales.items() if any(
+        not rules_out(g["title"], entry, profile) and not unknown_credits(g["title"], entry, profile) for g in groups)]
+    if rule.get("status") == "no" and known:
         del mine["status"]
     elif set(sales) == out:
         mine["status"] = "no"
@@ -136,9 +149,12 @@ def sale_conditions(page, now):
         day, clock = [g for g in when.groups() if g]
         if f"{day} {clock}" < f"{now:%Y-%m-%d %H:%M}":
             continue
+        # The credit requirement sits under the title, outside the aria-label and the article.
+        extra = re.search(r'(?s)__assistive-text"[^>]*>(.*?)</span>', chunk[:body.start()])
+        title = " ".join(filter(None, (html.unescape(chunk.split('"', 1)[0]), extra and text_of(extra[1]))))
         details = "\n".join(filter(None, map(text_of, re.split(r"</p>|</li>|<br\s*/?>", body.group(1)))))
         found.setdefault(f"{day} {clock}", []).append(
-            {"title": html.unescape(chunk.split('"', 1)[0]), "summary": summary_of(details), "details": details})
+            {"title": title, "summary": summary_of(details), "details": details})
     return found
 
 def save_conditions(path, fresh, paths):
