@@ -5,7 +5,7 @@ import pathlib
 import unittest
 from unittest import mock
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check 3.py"
+SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check.py"
 SPEC = importlib.util.spec_from_file_location("checker_conditions", SCRIPT)
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)

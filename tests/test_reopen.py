@@ -5,7 +5,7 @@ import pathlib
 import unittest
 from unittest import mock
 
-PATH = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check 3.py"
+PATH = pathlib.Path(__file__).resolve().parents[1] / "alerts" / "check.py"
 spec = importlib.util.spec_from_file_location("checker_reopen", PATH)
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
