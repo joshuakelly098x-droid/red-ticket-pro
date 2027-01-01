@@ -189,8 +189,8 @@ def main():
             # Empty pages mean this fixture has no upcoming ticket dates. Close the
             # old issue so it no longer appears as an active alert; a later date
             # will reopen the same issue when it is detected again.
-            if old:
-                api("PATCH", f"/issues/{old['number']}", {"state": "closed"})
+            if old and old.get("state") == "open":
+                api("PATCH", f"/issues/{old['number']}", {"state": "closed", "body": (old.get("body") or "") + "\n<!-- autoclosed -->"})
                 print(f"Closed stale empty alert #{old['number']}")
             continue
         text = (old or {}).get("body") or ""
@@ -226,7 +226,7 @@ def main():
             closing = closes
         if (not pending and not new and listed == set(dates) and allreg == old_allreg
                 and sent_listed == old_listed and sent_open == old_open
-                and day == old_day and closing == old_closing):
+                and day == old_day and closing == old_closing and "<!-- autoclosed -->" not in text):
             continue
         names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
         summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)
