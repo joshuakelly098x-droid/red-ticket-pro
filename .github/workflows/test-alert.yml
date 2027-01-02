@@ -1,0 +1,27 @@
+name: Test phone alert
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+jobs:
+  send:
+    # The repo is public, so only the owner's own request sends anything.
+    if: github.event.issue.title == 'test alert' && github.event.issue.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send the test and close the request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          reply="Test sent. Check the ntfy app on your phone."
+          if [ -z "$NTFY_TOPIC" ]; then
+            reply="Not sent: the NTFY_TOPIC secret is not set."
+          elif ! curl -fsS -m 30 -o /dev/null -H "Title: RED TICKET PRO test" -H "Priority: 4" \
+              -d "Phone alerts are working." "https://ntfy.sh/$NTFY_TOPIC"; then
+            reply="Not sent: ntfy could not be reached. Try again."
+          fi
+          gh issue close "$ISSUE" -R "$GITHUB_REPOSITORY" --comment "$reply"
