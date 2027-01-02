@@ -431,10 +431,10 @@ const checks=[
 ['Membership on this phone',async()=>{if(!profile.type)return['⚠️','Not filled in.'];if(profile.type==='none')return['✅','Filled in.'];const filled=Object.values(profile.credits||{}).filter(v=>v!=='').length;return filled<8?['⚠️',(8-filled)+' credit box(es) empty. Put 0 where you have none.']:['✅','All filled in. This cannot check the copy saved in GitHub.']}],
 ['Saving on this phone',async()=>{localStorage.setItem('red-ticket-test','1');localStorage.removeItem('red-ticket-test');return['✅','Works.']}]];
 const results=await Promise.all(checks.map(async([name,check])=>{try{return[name,...await check()]}catch{return[name,'⚠️','Couldn\'t check. Try again in a while.']}}));
-box.innerHTML='';const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
-const bad=results.filter(r=>r[1]!=='✅').length;line('h3',bad?bad+' thing(s) to look at':'Everything checked is working').style.marginTop='14px';
+const wasOpen=box.querySelector('details')?.open;box.innerHTML='';const fold=document.createElement('details');const line=(tag,text,to=fold)=>{const el=document.createElement(tag);el.textContent=text;to.append(el);return el};
+const bad=results.filter(r=>r[1]!=='✅').length;const head=line('summary',bad?bad+' thing(s) to look at':'Everything checked is working');head.style.cssText='font-size:17px;font-weight:700;margin-top:14px';fold.open=bad>0||!!wasOpen;box.append(fold);
 results.forEach(([name,icon,text])=>{const row=line('div',icon+' '+name+': '+text);row.className='item'});
-line('small','Checked '+fmt(new Date()));button.disabled=false;button.textContent='Run test again'}
+line('small','Checked '+fmt(new Date()),box);button.disabled=false;button.textContent='Run test again'}
 $('runTests').addEventListener('click',runTests);
 runTests();setInterval(runTests,3600000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-testedAt>3600000)runTests()});
