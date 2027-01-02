@@ -123,6 +123,35 @@ def own_rule(rule, entry, profile):
         mine["status"] = "no"
     return mine
 
+# Groups the owner can never join, so their dates are never worth a notification.
+EVERYDAY = {"type": "member"}
+UNTIL = re.compile(r"regist.{0,100}?\buntil (\d{1,2})(?:[.:](\d{2}))?\s?(am|pm|noon) \w+day (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)", re.I)
+
+def never_for_me(sales):
+    """Times where every group on sale is young adult, local, wheelchair or Priority Right only."""
+    return {d for d, groups in sales.items() if all(rules_out(g["title"], {}, EVERYDAY) for g in groups)}
+
+def registration_closes(sales, entry, profile):
+    """Earliest "registration open until" time among the groups the owner may be in, or ""."""
+    found = []
+    for opens, groups in sales.items():
+        start = dt.datetime.strptime(opens, "%Y-%m-%d %H:%M")
+        for g in groups:
+            m = UNTIL.search(" ".join(g["details"].split()))
+            if not m or rules_out(g["title"], entry, profile or EVERYDAY):
+                continue
+            hour, minute, half, day, month = m.groups()
+            hour = int(hour) % 12 + (12 if half.lower() in ("pm", "noon") else 0)
+            month = MONTHS.index(month.lower()) + 1
+            try:
+                # The club gives no year: a month earlier than the opening month is next year.
+                end = dt.datetime(start.year + (month < start.month), month, int(day), hour, int(minute or 0))
+            except ValueError:
+                continue
+            if end > start:
+                found.append(f"{end:%Y-%m-%d %H:%M}")
+    return min(found, default="")
+
 def summary_of(details):
     """The facts that decide whether to act: closing time, guarantee and who may buy. Quoted from the club."""
     flat = " ".join(details.split())
@@ -390,6 +419,9 @@ def main():
         print(path, "conditions read for", len(sales), "times")
         slug = path.rsplit("/", 1)[1]
         rules[slug] = own_rule(rules.get(slug, {}), page_entry(page, sales), profile)
+        never = never_for_me(sales)
+        if never:
+            rules[slug] = {**rules[slug], "skip": sorted(set(rules[slug].get("skip", [])) | never)}
         # Rounded to six hours so the file doesn't change on every run.
         utc = dt.datetime.now(dt.timezone.utc)
         conditions[path.rsplit("/", 1)[1]] = {**page_entry(page, sales), "read": f"{utc:%Y-%m-%d}T{utc.hour // 6 * 6:02d}:00Z"}
@@ -437,21 +469,26 @@ def main():
             name_of(path), d, dt.timedelta(hours=24), "Coming up at {when}. Check you're eligible and signed in.", SITE + path, now)}
         marker = re.search(r"<!-- closing: (.*?) -->", text)
         old_closing = marker.group(1) if marker else ""
-        closing, closes = old_closing, "" if rule.get("done") else rule.get("closes", "")
+        # The registration section leaves the page once it opens, so remember its closing time.
+        marker = re.search(r"<!-- closes_at: (.*?) -->", text)
+        old_closes_at = marker.group(1) if marker else ""
+        closes_at = registration_closes(sales, page_entry(page, sales), profile) or (
+            old_closes_at if old_closes_at > f"{now:%Y-%m-%d %H:%M}" else "")
+        closing, closes = old_closing, "" if rule.get("done") else rule.get("closes") or closes_at
         if wanted and closes and closes != old_closing and timed_alert(
                 name_of(path), closes, dt.timedelta(hours=3), "Registration closes {when}. Register now if you haven't.", SITE + path, now):
             closing = closes
         if (not pending and not new and listed == set(dates) and allreg == old_allreg
                 and sent_listed == old_listed and sent_open == old_open
-                and day == old_day and closing == old_closing and "<!-- autoclosed -->" not in text):
+                and day == old_day and closing == old_closing and closes_at == old_closes_at and "<!-- autoclosed -->" not in text):
             continue
         names = {"register": "Registration", "sale": "Sale", "date": "Date (check type)"}
-        summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending)
-        if pending and wanted and notify(name_of(path), summary + " (UK). Tap for the official page.", SITE + path):
+        summary = ", ".join(f"{names[d[17:]]} {d[:16]}" for d in pending if d[:16] not in skip)
+        if summary and wanted and notify(name_of(path), summary + " (UK). Tap for the official page.", SITE + path):
             pushed |= set(pending)
         owner = os.environ["GITHUB_REPOSITORY_OWNER"]
         lines = "\n".join("- " + d for d in dates)
-        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->\n<!-- reminded: {'|'.join(sorted(reminded & set(dates)))} -->\n<!-- allreg: {allreg} -->\n<!-- allreg_listed: {sent_listed} -->\n<!-- allreg_open: {sent_open} -->\n<!-- daybefore: {'|'.join(sorted(day & set(dates)))} -->\n<!-- closing: {closing} -->"
+        body = f"@{owner} ticket dates listed (UK time):\n\n{lines}\n\nBuy tickets and check eligibility: {SITE}{path}\n\n<!-- pushed: {'|'.join(sorted(pushed & set(dates)))} -->\n<!-- reminded: {'|'.join(sorted(reminded & set(dates)))} -->\n<!-- allreg: {allreg} -->\n<!-- allreg_listed: {sent_listed} -->\n<!-- allreg_open: {sent_open} -->\n<!-- daybefore: {'|'.join(sorted(day & set(dates)))} -->\n<!-- closing: {closing} -->\n<!-- closes_at: {closes_at} -->"
         if old:
             api("PATCH", f"/issues/{old['number']}", {"body": body, "state": "open"})
             if set(dates) - listed:
