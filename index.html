@@ -91,6 +91,39 @@ h2{font-size:20px;font-weight:800}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .panel label{font-size:12px;font-weight:650}
 footer{opacity:.7}
+/* Professional look */
+:root{--bg:#121216;--panel:#1a1a20;--line:#2d2d36;--muted:#a9a9b6;--red:#c8102e}
+body{background:var(--bg);line-height:1.5}
+
+/* Header: quiet, flat */
+.crest{background:var(--red);box-shadow:none;border-radius:8px;width:36px;height:36px}
+.crest::after{font-size:14px}
+h1{font-size:16px;letter-spacing:.5px;font-weight:750}
+h2{font-size:18px;font-weight:700}
+.item-title{font-size:15px;font-weight:650}
+
+/* Sections */
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+
+/* List rows instead of boxes inside boxes */
+#sales>.item,#regs>.item,#fixtureFeed .item,.panel .item{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0 4px;margin-top:12px}
+
+/* "Do this next": one red accent, no gradient or white block */
+#nextPanel{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red)}
+.step,.step.main{background:none;color:#fff;padding:12px 0;margin:0;border-radius:0;border-top:1px solid var(--line)}
+.step.main{border-top:0}
+.step.main b{font-size:18px}
+.step em,.step.main em{color:#ff8f99;text-transform:none;letter-spacing:0;font-size:12px;font-weight:650}
+
+/* Buttons: red for the main action, outline for the rest */
+a.btn,button,#sales .item a[href]:not(.btn){border-radius:8px;font-weight:650}
+a.btn.secondary,button.secondary,#fixtureFeed .fx-result button{background:transparent;border:1px solid #484854}
+input,select,textarea{border-radius:8px}
+.badge,#fixtureFeed .fx-status{border-radius:6px}
+
+/* Tab bar: colour marks the current tab */
+#tabs{background:var(--bg)}
+#tabs button[aria-current]{background:none;color:#ff6b78}
 </style>
 </head>
 <body><main>
