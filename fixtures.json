@@ -1,16 +1,8 @@
 {
   "source": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
-  "updatedAt": "2027-01-02T15:49:27.783477+00:00",
+  "updatedAt": "2027-01-02T16:52:34.516152+00:00",
   "timezone": "Europe/London",
   "matches": [
-    {
-      "name": "Liverpool v Coventry",
-      "date": "2027-01-02T15:00:00.000Z",
-      "competition": "Premier League",
-      "venue": "Anfield, Liverpool",
-      "url": "https://www.liverpoolfc.com/en-us/matches/mens-team/fixtures",
-      "ticketUrl": "https://www.liverpoolfc.com/tickets"
-    },
     {
       "name": "Sunderland v Liverpool",
       "date": "2027-01-05T20:15:00.000Z",
