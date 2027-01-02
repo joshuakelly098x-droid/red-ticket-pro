@@ -1,5 +1,5 @@
-const CACHE='red-ticket-pro-v19';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const CACHE='red-ticket-pro-v20';
+const ASSETS=['./','./index.html','./manifest.webmanifest'];
 // Cached if present; a missing icon must not stop the worker installing.
 const OPTIONAL=['./icon-180.png','./icon-512.png'];
 
