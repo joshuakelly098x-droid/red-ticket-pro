@@ -7,6 +7,7 @@ on:
     paths: ["alerts/refresh_fixtures.py", ".github/workflows/refresh-fixtures.yml"]
 permissions:
   contents: write
+  actions: read
 concurrency: refresh-fixtures
 jobs:
   refresh:
@@ -27,3 +28,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh official Liverpool fixtures feed"
           git push
+      - name: Tell the phone if this run failed
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          # One alert per breakage: stay quiet if the run before this one also failed.
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/refresh-fixtures.yml/runs?status=completed&per_page=1" --jq '.workflow_runs[0].conclusion' || true)
+          case "$prev" in failure|cancelled|timed_out) exit 0 ;; esac
+          curl -fsS -m 30 -o /dev/null -H "Title: Fixture update failed" -H "Priority: 4" \
+            -H "Click: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -d "Check the club site yourself until it works again." "https://ntfy.sh/$NTFY_TOPIC"
