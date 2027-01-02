@@ -1,22 +1,4 @@
 {
- "arsenal-women-v-liverpool-women-english-womens-super-league-20270120": {
-  "competition": "Super League",
-  "home": false,
-  "kickoff": "20 JAN 19:15",
-  "read": "2027-01-02T00:00Z"
- },
- "bristol-city-women-v-liverpool-women-womens-fa-cup-20270116": {
-  "competition": "FA Cup",
-  "home": false,
-  "kickoff": "16 JAN 17:00",
-  "read": "2027-01-02T00:00Z"
- },
- "chelsea-women-v-liverpool-fc-women-womens-super-league-2026-27": {
-  "competition": "Super League",
-  "home": false,
-  "kickoff": "7 FEB 14:00",
-  "read": "2027-01-02T00:00Z"
- },
  "liverpool-champions-league-internazionale-202627": {
   "competition": "Champions League",
   "home": false,
@@ -188,44 +170,6 @@
   "kickoff": "10 APR 15:00",
   "read": "2027-01-02T00:00Z"
  },
- "liverpool-women-v-birmingham-city-women-womens-super-league-2026-27": {
-  "competition": "Super League",
-  "home": true,
-  "kickoff": "14 FEB 14:00",
-  "read": "2027-01-02T00:00Z"
- },
- "liverpool-women-v-brighton-and-hove-albion-women-womens-super-league-2026-27": {
-  "competition": "Super League",
-  "home": true,
-  "kickoff": "31 JAN 14:00",
-  "read": "2027-01-02T00:00Z"
- },
- "liverpool-women-v-manchester-united-women-womens-super-league-2026-27": {
-  "competition": "Super League",
-  "home": true,
-  "kickoff": "17 MAR 19:00",
-  "read": "2027-01-02T00:00Z",
-  "sales": {
-   "2027-01-06 14:00": [
-    {
-     "details": "Early Bird prices are available until 2pm Thursday 7 January after which, tickets are charged at full price.\nEarly Bird\nFull Price\nAdults\n£8\n£10\nJunior (U16)\n£2.50\n£3.50\nSupporters are not guaranteed a ticket during this sale and can purchase 10 ticket per person, up to a maximum of 20 tickets per booking.\nAdult/Junior (under 11): Purchases must meet the required ratio of no more than three juniors per adult.\nAdult/Junior (under 12-16): Purchases must meet the required ratio of no more than four juniors per adult.\nNo under 2's are permitted into the stadium\nFor a full breakdown of ticket prices, click here .\nGroup booking discount.\nA 10% discount will be applied for bookings of 6-9 tickets.\nA 15% discount will be applied for bookings of 10 or more tickets.\nGroup booking discount will be applied to bookings up to a maximum of 25 tickets.\nFamily Areas\nThe dedicated Family Areas is located in block NB in the North Stand.\nDrinking alcohol in the stands is not permitted within this area. The food and beverage kiosks closest to the Family Area will not serve alcohol for LFC Women's games.\nStadium Access\nAll supporters will be required to download an NFC pass to their smartphone for this fixture.\nLFC and LFCW Season Ticket and All Red Membership NFC passes will not be activated for stadium entry.",
-     "summary": "Early Bird prices are available until 2pm Thursday 7 January after which, tickets are charged at full price.",
-     "title": "Early Bird Sale"
-    },
-    {
-     "details": "Access to the Boardroom two hours prior to kick off.\n- Centrally located seats in Block SF in the South Stand\n- Private cash bar\n- Car Parking in Stadium car park (1 per transaction)\n- Complimentary programme, team sheet, food item & drink\nAdult Tickets: £45pp, Junior Tickets (u18): £30pp*\nLFC Women Season Ticket Holders can upgrade their seat to GA Plus on a match-by-match basis for £35 adults and £20 juniors.\n*All guests in matchday hospitality areas under the age of 18 require an adult (aged 18 or over) to attend with them. The adult must also have a hospitality ticket for this area.",
-     "summary": "",
-     "title": "GA Plus"
-    }
-   ]
-  }
- },
- "liverpool-women-v-west-ham-united-women-english-womens-super-league-20270124": {
-  "competition": "Super League",
-  "home": true,
-  "kickoff": "24 JAN 14:00",
-  "read": "2027-01-02T00:00Z"
- },
  "manchester-united-v-liverpool-english-premier-league-20270124": {
   "competition": "Premier League",
   "home": false,
@@ -318,12 +262,6 @@
   "competition": "Premier League",
   "home": false,
   "kickoff": "5 JAN 20:15",
-  "read": "2027-01-02T00:00Z"
- },
- "tottenham-hotspur-women-v-liverpool-women-english-womens-super-league-20270110": {
-  "competition": "Super League",
-  "home": false,
-  "kickoff": "10 JAN 12:45",
   "read": "2027-01-02T00:00Z"
  }
 }
