@@ -394,7 +394,6 @@ let grid=null;const field=(label,el)=>{const l=document.createElement('label');l
 const note=document.createElement('small');note.style.display='block';note.textContent='Saved on this phone. Leave unsure credits blank. For phone alerts, copy below into the GitHub secret MEMBERSHIP.';d.append(note);
 const type=document.createElement('select');[['','Choose…'],['member','All Red member'],['season','Season ticket holder'],['none','Neither']].forEach(([v,x])=>type.add(new Option(x,v)));type.value=profile.type;type.onchange=()=>{profile.type=type.value;save()};field('I am:',type);
 ['League','League Cup','FA Cup','European'].forEach(comp=>['home','away'].forEach(v=>{const key=comp+' '+v,n=document.createElement('input');n.type='number';n.min='0';n.inputMode='numeric';n.placeholder='–';n.value=profile.credits[key]??'';n.oninput=()=>{profile.credits[key]=n.value;save()};field(key+' credits',n)}));
-[['wheel','I need a wheelchair bay'],['priority','I am a Priority Right Holder'],['young','I am aged 17–24'],['local','I have an L postcode']].forEach(([k,x])=>{const c=document.createElement('input');c.type='checkbox';c.checked=!!profile[k];c.onchange=()=>{profile[k]=c.checked;save()};field(x,c)});
 const copy=makeButton('Copy for phone alerts','secondary',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(profile));copy.textContent='Copied'}catch{prompt('Copy this',JSON.stringify(profile))}});copy.style.marginTop='12px';d.append(copy);
 panel.append(d);$('nextPanel').after(panel)}
 profilePanel();
