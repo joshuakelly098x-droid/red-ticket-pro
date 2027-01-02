@@ -1,7 +1,7 @@
-const CACHE='red-ticket-pro-v20';
+const CACHE='red-ticket-pro-v21';
 const ASSETS=['./','./index.html','./manifest.webmanifest'];
 // Cached if present; a missing icon must not stop the worker installing.
-const OPTIONAL=['./icon-180.png','./icon-512.png'];
+const OPTIONAL=['./icon-180.png','./icon-512.png','./logo-white.svg'];
 
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))).then(()=>Promise.allSettled(OPTIONAL.map(url=>cache.add(url))))).then(()=>self.skipWaiting())));
 
