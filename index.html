@@ -214,7 +214,7 @@ header img.crest{background:none;width:56px;height:68px;border-radius:0;object-f
 <div id="fixtureFeed" aria-live="polite"><p class="empty">Loading official fixtures…</p></div>
 <p class="note">Ticket sale windows, eligibility and seat availability are not guaranteed by a fixture listing. Use each official ticket link for the latest match-specific sale information. This app does not purchase tickets or monitor individual seats.</p></section>
 
-<section class="panel"><h2>App check</h2><p class="section-hint">Checked automatically when you open the app, then every hour while it's open.</p><button type="button" id="runTests">Run test</button><p class="section-hint" style="margin:14px 0 8px">To test phone alerts, tap below, then tap Create on GitHub.</p><a class="btn secondary" target="_blank" rel="noopener" href="https://github.com/joshuakelly098x-droid/red-ticket-pro/issues/new?title=test%20alert&body=Tap%20Create%20to%20send%20a%20test%20alert%20to%20your%20phone.">Test phone alert</a><div id="testResults" aria-live="polite"></div></section>
+<section class="panel"><h2>App check</h2><p class="section-hint">Checked automatically when you open the app, then every hour while it's open. Tapping Run test also tests phone alerts: tap Create on the GitHub page that opens.</p><button type="button" id="runTests">Run test</button><div id="testResults" aria-live="polite"></div></section>
 
 <section class="panel"><h2>Official Liverpool links</h2><div class="links">
 <a class="btn" href="https://www.liverpoolfc.com/tickets" target="_blank" rel="noopener">LFC Tickets</a>
@@ -433,7 +433,8 @@ const wasOpen=box.querySelector('details')?.open;box.innerHTML='';const fold=doc
 const bad=results.filter(r=>r[1]!=='✅').length;const head=line('summary',bad?bad+' thing(s) to look at':'Everything checked is working');head.style.cssText='font-size:17px;font-weight:700;margin-top:14px';fold.open=bad>0||!!wasOpen;box.append(fold);
 results.forEach(([name,icon,text])=>{const row=line('div',icon+' '+name+': '+text);row.className='item'});
 line('small','Checked '+fmt(new Date()),box);button.disabled=false;button.textContent='Run test again'}
-$('runTests').addEventListener('click',runTests);
+// Only a tap sends the phone test; the automatic checks never open GitHub.
+$('runTests').addEventListener('click',()=>{window.open('https://github.com/joshuakelly098x-droid/red-ticket-pro/issues/new?title=test%20alert&body=Tap%20Create%20to%20send%20a%20test%20alert%20to%20your%20phone.','_blank','noopener');runTests()});
 runTests();setInterval(runTests,3600000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-testedAt>3600000)runTests()});
 try{localStorage.removeItem('red-ticket-ntfy')}catch{}
