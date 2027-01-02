@@ -3,7 +3,7 @@
   "competition": "Champions League",
   "home": false,
   "kickoff": "19 JAN 20:00",
-  "read": "2027-01-02T06:00Z",
+  "read": "2027-01-02T12:00Z",
   "sales": {
    "2027-01-04 08:15": [
     {
@@ -18,54 +18,54 @@
   "competition": "Champions League",
   "home": true,
   "kickoff": "27 JAN 20:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-aston-villa-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "3 MAR 20:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-aston-villa-2026-27-subway-players-cup": {
   "home": true,
   "kickoff": "13 JAN 19:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-bournemouth-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "30 MAY 16:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-bournemouth-english-league-cup-20261216": {
   "competition": "Carabao Cup",
   "home": true,
   "kickoff": "16 DEC 20:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-brentford-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "15 MAY 15:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-chelsea-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "1 MAY 15:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-coventry-city-english-premier-league-20270102": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "2 JAN 15:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-crystal-palace-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "16 JAN 15:00",
-  "read": "2027-01-02T06:00Z",
+  "read": "2027-01-02T12:00Z",
   "sales": {
    "2027-01-04 10:00": [
     {
@@ -104,7 +104,7 @@
   "competition": "Carabao Cup",
   "home": true,
   "kickoff": "13 JAN 20:00",
-  "read": "2027-01-02T06:00Z",
+  "read": "2027-01-02T12:00Z",
   "sales": {
    "2027-01-05 13:00": [
     {
@@ -150,31 +150,31 @@
   "competition": "Premier League",
   "home": true,
   "kickoff": "30 JAN 12:30",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-hull-city-english-premier-league-20270221": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "21 FEB 14:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-ipswich-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "13 MAR 15:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "liverpool-v-newcastle-united-2026-27": {
   "competition": "Premier League",
   "home": true,
   "kickoff": "10 APR 15:00",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  },
  "manchester-united-v-liverpool-english-premier-league-20270124": {
   "competition": "Premier League",
   "home": false,
   "kickoff": "24 JAN 16:30",
-  "read": "2027-01-02T06:00Z",
+  "read": "2027-01-02T12:00Z",
   "sales": {
    "2027-01-05 08:15": [
     {
@@ -230,7 +230,7 @@
   "competition": "FA Cup",
   "home": false,
   "kickoff": "9 JAN 17:15",
-  "read": "2027-01-02T06:00Z",
+  "read": "2027-01-02T12:00Z",
   "sales": {
    "2027-01-04 13:00": [
     {
@@ -262,6 +262,6 @@
   "competition": "Premier League",
   "home": false,
   "kickoff": "5 JAN 20:15",
-  "read": "2027-01-02T06:00Z"
+  "read": "2027-01-02T12:00Z"
  }
 }
