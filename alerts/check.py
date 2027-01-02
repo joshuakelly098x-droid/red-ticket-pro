@@ -360,8 +360,13 @@ def main():
     if not paths:
         health("The checker found no matches on the club site.")
         sys.exit("No fixtures found. The club site may have changed or blocked the check. Check tickets yourself.")
+    # Men's matches only: never read or alert on women's pages.
+    paths = {p for p in paths if "women" not in p}
     print(f"Found {len(paths)} fixture pages")
     issues = {i["title"]: i for i in all_issues()}
+    for title, old in issues.items():
+        if "women" in title.lower() and old.get("state") == "open":
+            api("PATCH", f"/issues/{old['number']}", {"state": "closed"})
     now, failed = dt.datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None), 0
     rules, seen = load_rules(), False
     conditions, profile = {}, load_profile()
