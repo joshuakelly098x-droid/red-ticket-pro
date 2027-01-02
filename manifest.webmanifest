@@ -7,5 +7,5 @@
   "display": "standalone",
   "background_color": "#101014",
   "theme_color": "#111114",
-  "icons": [{"src":"./icon-512.png","sizes":"512x512","type":"image/png"}]
+  "icons": [{"src":"./icon-red-512.png","sizes":"512x512","type":"image/png"}]
 }
